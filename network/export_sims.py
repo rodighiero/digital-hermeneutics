@@ -1,6 +1,6 @@
 """Export what the browser playground needs into public/ (committed; no chapter text):
 
-- public/sims/<variant>.json: 32×32 cosine similarity per embedding variant (results/emb-*.npz);
+- public/sims/<variant>.json: 32×32 cosine similarity (4 decimals, as build.py feeds the layout) (results/emb-*.npz);
 - public/sims/index.json: the list of variants;
 - public/chapters.json: per chapter slug, title, authors, apa, words and top TF-IDF keywords.
 
@@ -71,7 +71,7 @@ def main():
                          "chunk": chunk, "dim": int(v.shape[1]),
                          "min": round(float(off.min()), 3), "median": round(float(np.median(off)), 3),
                          "max": round(float(off.max()), 3)})
-        json.dump(np.round(sim, 3).tolist(), open(os.path.join(HERE, "public", "sims", f"{name}.json"), "w"),
+        json.dump(np.round(sim, 4).tolist(), open(os.path.join(HERE, "public", "sims", f"{name}.json"), "w"),
                   separators=(",", ":"))
         print(f"{name:<28} dim {v.shape[1]:>4}  sim {off.min():.3f}–{off.max():.3f} (median {np.median(off):.3f})")
     json.dump(variants, open(os.path.join(HERE, "public", "sims", "index.json"), "w"), indent=1)
