@@ -123,11 +123,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "network.json"))
     ap.add_argument("--vectors", choices=("chunked", "truncated"), default="chunked")
     ap.add_argument("--k", type=int, default=3)
-    ap.add_argument("--clusters", choices=("linkage", "components"), default="linkage",
+    ap.add_argument("--clusters", choices=("linkage", "components"), default="components",
                     help="linkage: small groups by similarity; components: groups of solid links (site rule)")
     ap.add_argument("--max-size", type=int, default=3, help="largest group (linkage)")
     ap.add_argument("--cluster-sim", type=float, default=0.70, help="min mean similarity within a group (linkage)")
-    ap.add_argument("--min-size", type=int, default=2, help="smallest group shown as a cluster")
+    ap.add_argument("--min-size", type=int, default=3, help="smallest group shown as a cluster")
     ap.add_argument("--strong", type=float, help="min similarity for a mutual link (default: median 2nd-best)")
     ap.add_argument("--fallback", type=float, help="min similarity for a fallback link (default: min best)")
     a = ap.parse_args()
