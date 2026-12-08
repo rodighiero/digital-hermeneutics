@@ -1,0 +1,17 @@
+# model chunk   (chunk 0 = whole text in one pass)
+Alibaba-NLP/gte-base-en-v1.5 256
+Alibaba-NLP/gte-base-en-v1.5 512
+Alibaba-NLP/gte-base-en-v1.5 1024
+Alibaba-NLP/gte-base-en-v1.5 0
+Alibaba-NLP/gte-large-en-v1.5 256
+Alibaba-NLP/gte-large-en-v1.5 512
+Alibaba-NLP/gte-large-en-v1.5 1024
+Alibaba-NLP/gte-large-en-v1.5 0
+nomic-ai/nomic-embed-text-v1.5 256
+nomic-ai/nomic-embed-text-v1.5 512
+nomic-ai/nomic-embed-text-v1.5 1024
+nomic-ai/nomic-embed-text-v1.5 0
+BAAI/bge-m3 256
+BAAI/bge-m3 512
+BAAI/bge-m3 1024
+BAAI/bge-m3 0

@@ -1,0 +1,12 @@
+[
+ {
+  "id": "gte-base-en-v1-5-512",
+  "model": "Alibaba-NLP/gte-base-en-v1.5",
+  "label": "gte-base",
+  "chunk": "512",
+  "dim": 768,
+  "min": 0.414,
+  "median": 0.601,
+  "max": 0.807
+ }
+]
