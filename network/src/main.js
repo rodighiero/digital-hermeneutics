@@ -3,11 +3,13 @@ import './style.css';
 import base from '../network.json';
 import k4 from '../network-k4.json';
 import k5 from '../network-k5.json';
+import k6 from '../network-k6.json';
 
 // Variants shown by the buttons in the panel.
 const VARIANTS = [
   { key: 'k4', label: 'k = 4', data: k4 },
   { key: 'k5', label: 'k = 5', data: k5 },
+  { key: 'k6', label: 'k = 6', data: k6 },
   { key: 'base', label: 'k = 3 + fallback', data: base },
 ];
 
