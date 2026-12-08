@@ -1,6 +1,7 @@
 // Draws network.json (built by build.py) as plain SVG: positions are precomputed.
-(function () {
-  'use strict';
+import './style.css';
+import data from '../network.json';
+
   const NS = 'http://www.w3.org/2000/svg';
   const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b', '#b0466c', '#6b6b6b'];
   const NONE = '#9a9a9f';
@@ -16,7 +17,7 @@
   const surname = n => n.apa.split(',')[0] + (n.apa.includes('&') ? ' et al.' : '');
   const color = c => (c == null ? NONE : COLORS[c % COLORS.length]);
 
-  fetch('network.json').then(r => r.json()).then(function (data) {
+{
     const nodes = data.nodes, bySlug = {};
     nodes.forEach((n, i) => { bySlug[n.slug] = i; });
     svg.setAttribute('viewBox', `0 0 ${data.canvas.w} ${data.canvas.h}`);
@@ -82,5 +83,4 @@
       `${nodes.length} chapters. A link joins two chapters that are among each other's ${P.mutual_k} most similar ` +
       `(cosine ≥ ${P.strong_sim}); dashed links connect a chapter otherwise left alone to its closest match. ` +
       `Embeddings: ${P.model}, full text in ${P.chunk}-token chunks.`;
-  });
-})();
+}

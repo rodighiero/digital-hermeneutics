@@ -6,4 +6,4 @@ HB_TIME=00:30:00
 HB_CPUS=4
 HB_MEM=16G
 HB_GPU=a100
-HB_EXCLUDES="/network.json /index.html /*.js /*.css /node_modules/"
+HB_EXCLUDES="/network.json /index.html /src/ /vendor/ /node_modules/ /dist/ /package*.json /vite.config.js"
