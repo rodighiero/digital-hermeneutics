@@ -1,6 +1,7 @@
 // Draws network.json (built by build.py) as plain SVG: positions are precomputed.
 import './style.css';
 import base from '../network.json';
+import k3s069 from '../network-k3-069.json';
 import k4 from '../network-k4.json';
 import k5 from '../network-k5.json';
 import k6 from '../network-k6.json';
@@ -8,6 +9,7 @@ import k6 from '../network-k6.json';
 // Variants shown by the buttons in the panel.
 const VARIANTS = [
   { key: 'base', label: 'k = 3 + fallback', data: base },
+  { key: 'k3s069', label: 'k = 3, ≥ 0.69', data: k3s069 },
   { key: 'k4', label: 'k = 4', data: k4 },
   { key: 'k5', label: 'k = 5', data: k5 },
   { key: 'k6', label: 'k = 6', data: k6 },
