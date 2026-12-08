@@ -1,0 +1,776 @@
+[
+ {
+  "src": "Fitzpatrick.docx",
+  "apa": "Fitzpatrick, N.",
+  "authors": "Noel Fitzpatrick",
+  "name": "Digital Hermeneutics: A poetics of the possible",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    6,
+    29,
+    45,
+    51
+   ],
+   "refs": 53
+  }
+ },
+ {
+  "src": "ArangoFranco.docx",
+  "apa": "Arango Franco, S.",
+  "authors": "Sara Arango Franco",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    74
+   ],
+   "h2": [
+    16,
+    24,
+    31,
+    35,
+    43,
+    52,
+    61
+   ],
+   "refs": 84
+  }
+ },
+ {
+  "src": "Taboada.docx",
+  "apa": "Taboada-Villamarín, A.",
+  "authors": "Alba Taboada-Villamarín",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    12,
+    21,
+    40,
+    62
+   ],
+   "h2": [
+    26,
+    33,
+    49
+   ],
+   "refs": 66
+  }
+ },
+ {
+  "src": "Profeta.docx",
+  "apa": "Profeta, G.",
+  "authors": "Giovanni Profeta",
+  "spec": {
+   "title": 1,
+   "remove": [
+    0,
+    2
+   ],
+   "h1": [
+    3,
+    8,
+    24,
+    43,
+    65,
+    73
+   ],
+   "h2": [
+    11,
+    27,
+    33,
+    38,
+    45,
+    52,
+    58
+   ],
+   "refs": 75
+  }
+ },
+ {
+  "src": "TronGianet.docx",
+  "apa": "Tron Gianet, E., & Lupetti, M. L.",
+  "authors": "Eric Tron Gianet and Maria Luce Lupetti",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    6,
+    14,
+    19,
+    25,
+    32
+   ],
+   "refs": 39
+  }
+ },
+ {
+  "src": "Corujo.docx",
+  "apa": "Corujo, L., Revez, J., Guardado da Silva, C., & Proença, D.",
+  "authors": "Luís Corujo, Jorge Revez, Carlos Guardado da Silva and Diogo Proença",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "h1": [
+    5,
+    8,
+    19,
+    26,
+    36,
+    51,
+    64,
+    77
+   ],
+   "refs": 88
+  }
+ },
+ {
+  "src": "Hillman.docx",
+  "apa": "Hillman, V.",
+  "authors": "Velislava Hillman",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    12,
+    26,
+    50,
+    62,
+    73
+   ],
+   "refs": 85
+  }
+ },
+ {
+  "src": "ViaderGuerrero.docx",
+  "apa": "Viader Guerrero, J., & Kudina, O.",
+  "authors": "Jordi Viader Guerrero and Olya Kudina",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2
+   ],
+   "h1": [
+    3,
+    5,
+    7,
+    18,
+    32,
+    44,
+    53,
+    61
+   ],
+   "refs": 67
+  }
+ },
+ {
+  "src": "Possati.docx",
+  "apa": "Possati, L.",
+  "authors": "Luca Possati",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    9,
+    31,
+    41,
+    46,
+    55
+   ],
+   "refs": 57
+  }
+ },
+ {
+  "src": "Lombard.docx",
+  "apa": "Lombard, J.",
+  "authors": "Jessica Lombard",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    9,
+    20,
+    38,
+    48,
+    55
+   ],
+   "refs": 61
+  }
+ },
+ {
+  "src": "Gefen.docx",
+  "apa": "Gefen, A.",
+  "authors": "Alexandre Gefen",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "refs": 23
+  }
+ },
+ {
+  "src": "Lawrence.docx",
+  "apa": "Lawrence, P., & Ferraris, M.",
+  "authors": "Pauldin Lawrence and Maurizio Ferraris",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    18,
+    33,
+    49,
+    56
+   ],
+   "refs": 61
+  }
+ },
+ {
+  "src": "Nascimento.docx",
+  "apa": "Nascimento, F.",
+  "authors": "Fernando Nascimento",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    6,
+    14,
+    23,
+    30,
+    39
+   ]
+  }
+ },
+ {
+  "src": "Pedretti.docx",
+  "apa": "Pedretti, C. T.",
+  "authors": "Carlo Teo Pedretti",
+  "spec": {
+   "title": 0,
+   "sub": [
+    1
+   ],
+   "h1": [
+    2,
+    6,
+    13,
+    22,
+    32,
+    48,
+    57
+   ],
+   "h2": [
+    24,
+    26,
+    30,
+    35,
+    38,
+    41
+   ],
+   "refs": 61
+  }
+ },
+ {
+  "src": "Pezzano.docx",
+  "apa": "Pezzano, G.",
+  "authors": "Giacomo Pezzano",
+  "spec": {
+   "title": 0,
+   "sub": [
+    1
+   ],
+   "remove": [
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    11,
+    18,
+    33,
+    47
+   ],
+   "h2": [
+    20,
+    26,
+    35,
+    41
+   ],
+   "refs": 54
+  }
+ },
+ {
+  "src": "Picca.docx",
+  "apa": "Picca, D., & Fedriga, R.",
+  "authors": "Davide Picca and Riccardo Fedriga",
+  "spec": {
+   "title": 0,
+   "sub": [
+    1
+   ],
+   "remove": [
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    6,
+    12,
+    20,
+    27,
+    37
+   ],
+   "refs": 44
+  }
+ },
+ {
+  "src": "Iliadis.docx",
+  "apa": "Iliadis, A., & Onebunne, A. P.",
+  "authors": "Andrew Iliadis and Amaka Peace Onebunne",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2
+   ],
+   "h1": [
+    3,
+    8,
+    12,
+    17,
+    21,
+    29,
+    35,
+    39,
+    45,
+    52,
+    54,
+    60
+   ],
+   "refs": 64
+  }
+ },
+ {
+  "src": "DeAngelis.docx",
+  "apa": "De Angelis, R.",
+  "authors": "Rossana De Angelis",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    2,
+    16,
+    21,
+    39
+   ],
+   "h2": [
+    23,
+    27,
+    30,
+    32,
+    35
+   ],
+   "refs": 49
+  }
+ },
+ {
+  "src": "Demichelis.docx",
+  "apa": "Demichelis, R.",
+  "authors": "Rémy Demichelis",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "h1": [
+    5,
+    7,
+    9,
+    18,
+    55,
+    77,
+    92
+   ],
+   "h2": [
+    19,
+    31,
+    49,
+    56,
+    62,
+    68,
+    78,
+    81,
+    85
+   ],
+   "refs_from": 97
+  }
+ },
+ {
+  "src": "Dondero.docx",
+  "apa": "Dondero, M. G., Marlot, J., & Politi, F.",
+  "authors": "Maria Giulia Dondero, Jeanne Marlot and Flavia Politi",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    11,
+    18,
+    37,
+    83
+   ],
+   "h2": [
+    41,
+    65,
+    74
+   ],
+   "h3": [
+    44,
+    58
+   ],
+   "refs": 94
+  }
+ },
+ {
+  "src": "Frischknecht.docx",
+  "apa": "Frischknecht, M.",
+  "authors": "Max Frischknecht",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    2,
+    4,
+    11,
+    36,
+    52
+   ],
+   "h2": [
+    13,
+    16,
+    24,
+    27,
+    33,
+    37,
+    41,
+    46
+   ],
+   "refs": 54
+  }
+ },
+ {
+  "src": "Heinicker.docx",
+  "apa": "Heinicker, P.",
+  "authors": "Paul Heinicker",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    2,
+    25,
+    26,
+    36,
+    45,
+    57,
+    70,
+    80
+   ],
+   "refs": [
+    10,
+    88
+   ]
+  }
+ },
+ {
+  "src": "Feil.docx",
+  "apa": "Feil, S.",
+  "authors": "Sebastian Feil",
+  "name": "Hyperoccasionality: Explosion of occasions in the digital",
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    6,
+    14,
+    26,
+    38,
+    48
+   ],
+   "refs": 52
+  }
+ },
+ {
+  "src": "Jacomy.docx",
+  "apa": "Jacomy, M., & Kocksch, L.",
+  "authors": "Mathieu Jacomy and Laura Kocksch",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    2,
+    6,
+    18,
+    29,
+    47,
+    51
+   ],
+   "h2": [
+    33,
+    38,
+    40,
+    42,
+    44
+   ],
+   "refs": 53
+  }
+ },
+ {
+  "src": "Ruckwart.docx",
+  "apa": "Rückwart, T.",
+  "authors": "Till Rückwart",
+  "spec": {
+   "title": 8,
+   "remove": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "h1": [
+    9,
+    15,
+    17,
+    22,
+    24,
+    29,
+    32
+   ],
+   "refs": 37
+  }
+ },
+ {
+  "src": "Volynskaya.docx",
+  "apa": "Volynskaya, A.",
+  "authors": "Alina Volynskaya",
+  "name": "Engineered Understanding: OAIS, Scientific Data, and the Interpretative Archive",
+  "spec": {
+   "title": 1,
+   "sub": [
+    2
+   ],
+   "remove": [
+    0
+   ],
+   "h1": [
+    3,
+    12,
+    33,
+    54
+   ],
+   "refs": 61
+  }
+ },
+ {
+  "src": "Chateau.docx",
+  "apa": "Chateau, L., & van de Ven, I.",
+  "authors": "Lucie Chateau and Inge van de Ven",
+  "spec": {
+   "title": 0,
+   "remove": [
+    1,
+    2
+   ],
+   "h1": [
+    5,
+    12,
+    28,
+    49
+   ],
+   "h2": [
+    17,
+    23,
+    35,
+    38,
+    44
+   ],
+   "refs": 53
+  }
+ },
+ {
+  "src": "Ficozzi.docx",
+  "apa": "Ficozzi, M.",
+  "authors": "Matilde Ficozzi",
+  "pdf": true,
+  "spec": {
+   "title": 0,
+   "h1": [
+    1,
+    9,
+    25,
+    41,
+    57
+   ],
+   "h2": [
+    10,
+    15,
+    20,
+    26,
+    30,
+    34,
+    42,
+    45,
+    51
+   ],
+   "refs": 61
+  }
+ },
+ {
+  "src": "Keszeg.docx",
+  "apa": "Keszeg, A., Karyda, M., & Çay, D.",
+  "authors": "Anna Keszeg, Mary Karyda and Damla Çay",
+  "pdf": true,
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    5,
+    15,
+    30,
+    41,
+    59
+   ],
+   "h2": [
+    16,
+    21,
+    47
+   ],
+   "refs": 64
+  }
+ },
+ {
+  "src": "Malmstedt.docx",
+  "apa": "Malmstedt, J.",
+  "authors": "Johan Malmstedt",
+  "pdf": true,
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    15,
+    22,
+    29,
+    62
+   ],
+   "refs": 67
+  }
+ },
+ {
+  "src": "Rossini.docx",
+  "apa": "Rossini, C. A., & Cordova, Y.",
+  "authors": "Carolina A. Rossini and Yasodara Cordova",
+  "pdf": true,
+  "spec": {
+   "title": 0,
+   "remove": [
+    1
+   ],
+   "h1": [
+    2,
+    16,
+    29,
+    52,
+    76,
+    87
+   ],
+   "h2": [
+    18,
+    21,
+    24,
+    31,
+    36,
+    42,
+    49,
+    57,
+    62,
+    67,
+    74,
+    78,
+    85
+   ],
+   "refs": [
+    99,
+    124
+   ]
+  }
+ },
+ {
+  "src": "Beim.docx",
+  "apa": "Beim, N., & Rypakova, K. G.",
+  "authors": "Nikola Beim and Kristina G. Rypakova",
+  "pdf": true,
+  "spec": {
+   "title": 0,
+   "sub": [
+    1
+   ],
+   "remove": [
+    2,
+    3
+   ],
+   "h1": [
+    4,
+    14,
+    39,
+    55,
+    71
+   ],
+   "h2": [
+    31,
+    57,
+    65
+   ],
+   "refs": 85
+  }
+ }
+]
