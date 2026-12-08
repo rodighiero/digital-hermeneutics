@@ -5,7 +5,12 @@ Adapted from rodighiero/scripts/build-network.py. Links and layout come from lay
 closer to each other than separate papers, the thresholds default to values read off
 this corpus's own similarity distribution instead of the site's fixed 0.65 / 0.60.
 
-    python build.py [--vectors chunked|truncated] [--strong 0.xx] [--fallback 0.xx] [--k 3]
+    python build.py [--clusters balanced --groups 8]
+    python build.py --clusters components|linkage [--strong 0.xx] [--fallback 0.xx] [--k 3]
+
+The default (balanced) splits the chapters into --groups groups of equal size (±1) that
+maximise within-group similarity, and derives the links from them: each group's maximum
+spanning tree, plus one bridge from each group to its most similar group.
 """
 import argparse
 import json
@@ -123,8 +128,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "network.json"))
     ap.add_argument("--vectors", choices=("chunked", "truncated"), default="chunked")
     ap.add_argument("--k", type=int, default=3)
-    ap.add_argument("--clusters", choices=("linkage", "components"), default="components",
-                    help="linkage: small groups by similarity; components: groups of solid links (site rule)")
+    ap.add_argument("--clusters", choices=("balanced", "linkage", "components"), default="balanced",
+                    help="balanced: equal-size groups, links from groups; linkage: small groups by "
+                         "similarity; components: groups of solid links (site rule)")
+    ap.add_argument("--groups", type=int, default=8, help="number of groups (balanced)")
     ap.add_argument("--max-size", type=int, default=3, help="largest group (linkage)")
     ap.add_argument("--cluster-sim", type=float, default=0.70, help="min mean similarity within a group (linkage)")
     ap.add_argument("--min-size", type=int, default=3, help="smallest group shown as a cluster")
@@ -148,7 +155,8 @@ def main():
     print(f"{n} chapters, {a.vectors} vectors ({z['model']})")
     print(f"pairwise sim: min {off.min():.3f}  median {np.median(off):.3f}  max {off.max():.3f}")
     print(f"best-match sim: min {srt[:, 0].min():.3f}  median {np.median(srt[:, 0]):.3f}  max {srt[:, 0].max():.3f}")
-    print(f"thresholds: mutual k={a.k}, strong {strong}, fallback {fallback}")
+    if a.clusters != "balanced":
+        print(f"thresholds: mutual k={a.k}, strong {strong}, fallback {fallback}")
 
     if a.clusters == "linkage":
         groups = [g for g in linkage_groups(sim, a.max_size, a.cluster_sim) if len(g) >= a.min_size]
@@ -156,7 +164,8 @@ def main():
         "groups": groups if a.clusters == "linkage" else [],
         "nodes": [{"slug": s} for s in slugs],
         "similarity": [[round(float(x), 4) for x in row] for row in sim],
-        "params": {"strong_sim": strong, "fallback_sim": fallback, "mutual_k": a.k},
+        "params": {"strong_sim": strong, "fallback_sim": fallback, "mutual_k": a.k,
+                   **({"rule": "balanced", "groups": a.groups} if a.clusters == "balanced" else {})},
     }
     proc = subprocess.run(["node", os.path.join(HERE, "layout.cjs")], input=json.dumps(payload),
                           capture_output=True, text=True)
@@ -168,6 +177,8 @@ def main():
 
     if a.clusters == "components":
         groups = [g for g in components(n, [l for l in links if not l.get("fb")]) if len(g) >= a.min_size]
+    elif a.clusters == "balanced":
+        groups = [g["members"] for g in lay["groups"]]
     texts = [f"{r['title']}. {r['text']}" for r in recs]
     terms = terms_for(groups, texts)
     cluster_of = {}
@@ -176,7 +187,8 @@ def main():
         for i in g:
             cluster_of[i] = cid
         clusters.append({"id": cid, "label": t[0] if t else f"cluster {cid}", "terms": t,
-                         "slugs": [slugs[i] for i in g], "size": len(g)})
+                         "slugs": [slugs[i] for i in g], "size": len(g),
+                         "cohesion": round(float(np.mean([sim[i, j] for i in g for j in g if i < j])), 4)})
 
     nodes = []
     for i, r in enumerate(recs):
@@ -188,8 +200,10 @@ def main():
             "related": [{"slug": slugs[j], "sim": round(float(sim[i, j]), 4)} for j in rel],
         })
 
+    extra = ({"groups": a.groups} if a.clusters == "balanced"
+             else {"max_size": a.max_size, "cluster_sim": a.cluster_sim})
     out = {"canvas": lay["canvas"], "params": {**lay["params"], "vectors": a.vectors,
-           "clusters": a.clusters, "max_size": a.max_size, "cluster_sim": a.cluster_sim,
+           "clusters": a.clusters, **extra,
            "model": str(z["model"]), "chunk": int(z["chunk"])},
            "nodes": nodes, "links": links, "clusters": clusters}
     json.dump(out, open(a.out, "w"), ensure_ascii=False, indent=1)
@@ -198,11 +212,12 @@ def main():
     for l in links:
         deg[l["source"]] += 1
         deg[l["target"]] += 1
-    print(f"links: {len(links)} ({sum(1 for l in links if l.get('fb'))} fallback); "
+    print(f"links: {len(links)} ({sum(1 for l in links if l.get('fb'))} fallback, "
+          f"{sum(1 for l in links if l.get('bridge'))} between groups); "
           f"isolated: {[slugs[i] for i in range(n) if not deg[i]]}")
     print(f"layout: {lay['attempts']} attempts, {lay['crossings']} crossings, clearance {lay['clearance']}")
     for c in clusters:
-        print(f"  cluster {c['id']} ({c['size']}): {', '.join(c['terms'])} — {', '.join(c['slugs'])}")
+        print(f"  cluster {c['id']} ({c['size']}, sim {c['cohesion']:.3f}): {', '.join(c['terms'])} — {', '.join(c['slugs'])}")
     print(f"-> {a.out}")
 
 

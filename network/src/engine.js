@@ -151,6 +151,9 @@ const LAYOUT_TICKS = 1400;
 const LINK_DIST_BASE = 10;
 const LINK_DIST_SPAN = 38;
 const CHARGE_DISTANCE_MAX = 520;
+// Bridges between balanced groups: rest length past COMPONENT_GAP, low strength.
+const BRIDGE_DIST = COMPONENT_GAP + 20;
+const BRIDGE_STRENGTH = 0.05;
 // Component-anchoring strategy: 'center' (all nodes share one gravity well) or
 // 'ring' (largest component centred, others pinned around it on a perimeter
 // ring). The mutual-kNN graph is many small components with no dominant hub, so
@@ -203,14 +206,11 @@ export function computeNetwork(data, d3lib, opts = {}) {
   if (P.strong_sim != null) STRONG_SIM = P.strong_sim;
   if (P.fallback_sim != null) FALLBACK_SIM = P.fallback_sim;
   if (P.mutual_k != null) MUTUAL_K = P.mutual_k;
-  // Optional groups (index lists) from build.py: members are pulled together and
-  // treated as one island, but these pairs are never emitted as visible links.
-  const groupLinks = [];
-  (data.groups || []).forEach(function (g) {
-    for (let a = 0; a < g.length; a++)
-      for (let b = a + 1; b < g.length; b++)
-        groupLinks.push({ source: g[a], target: g[b], value: data.similarity[g[a]][g[b]], group: true });
-  });
+  // Balanced rule: the groups come first (equal sizes, see balancedGroups) and the
+  // links are derived from them (see linksFromGroups) instead of the mutual-kNN rule.
+  const balanced = P.rule === 'balanced'
+    ? balancedGroups(data.similarity, P.groups || 8, P.group_seed == null ? 1 : P.group_seed)
+    : null;
   const pubs = data.nodes;
   const sim = data.similarity;
   const N = pubs.length;
@@ -244,17 +244,22 @@ export function computeNetwork(data, d3lib, opts = {}) {
   // just like a native one). ──
   const seen = new Set();
   const links = [];
-  function add(i, j, v, fb) {
+  // `flag`: 'fb' marks a nearest-neighbor fallback edge, 'bridge' a link between
+  // two balanced groups; both are drawn fainter.
+  function add(i, j, v, flag) {
     const key = i < j ? i + ':' + j : j + ':' + i;
     if (seen.has(key)) return;
     seen.add(key);
     const link = { source: i, target: j, value: v };
-    if (fb) link.fb = true;   // nearest-neighbor fallback edge (drawn fainter)
+    if (flag) link[flag] = true;
     links.push(link);
   }
+  if (balanced) linksFromGroups(sim, balanced).forEach(function (l) {
+    add(l.source, l.target, sim[l.source][l.target], l.bridge ? 'bridge' : null);
+  });
   // Per-original ranking of the other originals, most similar first.
   const topK = new Array(N).fill(null);
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N && !balanced; i++) {
     if (isTrans[i]) continue;
     const cands = [];
     for (let j = 0; j < N; j++) {
@@ -264,7 +269,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
     cands.sort(function (a, b) { return sim[i][b] - sim[i][a]; });
     topK[i] = cands.slice(0, MUTUAL_K);
   }
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N && !balanced; i++) {
     if (isTrans[i]) { add(i, transOf[i], 1); continue; }
     topK[i].forEach(function (j) {
       if (sim[i][j] <= STRONG_SIM) return;      // similarity floor
@@ -283,7 +288,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
   // pick each other share one edge and neither collects a second.
   const degree = new Array(N).fill(0);
   links.forEach(function (l) { degree[l.source]++; degree[l.target]++; });
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N && !balanced; i++) {
     if (isTrans[i] || degree[i] > 0) continue;
     let best = -1, bestSim = -Infinity;
     for (let j = 0; j < N; j++) {
@@ -291,14 +296,32 @@ export function computeNetwork(data, d3lib, opts = {}) {
       if (sim[i][j] > bestSim) { bestSim = sim[i][j]; best = j; }
     }
     if (best !== -1 && bestSim > FALLBACK_SIM) {
-      add(i, best, sim[i][best], true);
+      add(i, best, sim[i][best], 'fb');
       degree[i]++; degree[best]++;
     }
   }
 
+  // Groups (index lists, from build.py or the balanced rule): members are pulled
+  // together and treated as one island, but these pairs are never emitted as
+  // visible links. Under the balanced rule, pairs already drawn are skipped so a
+  // tree edge is not pulled twice.
+  const groupLinks = [];
+  (balanced || data.groups || []).forEach(function (g) {
+    for (let a = 0; a < g.length; a++)
+      for (let b = a + 1; b < g.length; b++) {
+        const key = g[a] < g[b] ? g[a] + ':' + g[b] : g[b] + ':' + g[a];
+        if (balanced && seen.has(key)) continue;
+        groupLinks.push({ source: g[a], target: g[b], value: sim[g[a]][g[b]], group: true });
+      }
+  });
+
   // ── Component anchoring targets (uses link indices; run before forceLink) ──
+  // Bridges join two groups without making them one island.
   const adj = Array.from({ length: N }, function () { return []; });
-  links.concat(groupLinks).forEach(function (l) { adj[l.source].push(l.target); adj[l.target].push(l.source); });
+  links.concat(groupLinks).forEach(function (l) {
+    if (l.bridge) return;
+    adj[l.source].push(l.target); adj[l.target].push(l.source);
+  });
   const comp = new Array(N).fill(-1);
   let c = 0;
   for (let i = 0; i < N; i++) {
@@ -503,13 +526,20 @@ export function computeNetwork(data, d3lib, opts = {}) {
     // forceLink mutates link.source/target into node refs — give it a copy so the
     // emitted `links` keep their integer indices. A fresh copy per bake, since the
     // previous one now holds the previous bake's node objects.
-    const simLinks = links.concat(groupLinks).map(function (l) { return { source: l.source, target: l.target, value: l.value }; });
+    const simLinks = links.concat(groupLinks).map(function (l) {
+      return { source: l.source, target: l.target, value: l.value, bridge: !!l.bridge };
+    });
 
+    // A bridge only orients two islands towards each other: long and weak, so it
+    // never fights the gap that keeps them apart (see BRIDGE_*).
     const simulation = d3.forceSimulation(nodes)
       .alphaDecay(0.005)
       .force('link', d3.forceLink(simLinks).id(function (d) { return d.i; })
-        .distance(function (d) { return LINK_DIST_BASE + (1 - d.value) * LINK_DIST_SPAN; })
-        .strength(function (d) { return 0.5 + d.value * 0.5; }))
+        .distance(function (d) {
+          return d.bridge ? BRIDGE_DIST + (1 - d.value) * LINK_DIST_SPAN
+                          : LINK_DIST_BASE + (1 - d.value) * LINK_DIST_SPAN;
+        })
+        .strength(function (d) { return d.bridge ? BRIDGE_STRENGTH : 0.5 + d.value * 0.5; }))
       .force('charge', d3.forceManyBody().strength(CHARGE_STRENGTH).distanceMax(CHARGE_DISTANCE_MAX))
       .force('x', d3.forceX(function (d) { return targets[d.i].x; }).strength(GRAVITY))
       .force('y', d3.forceY(function (d) { return targets[d.i].y; }).strength(GRAVITY))
@@ -626,7 +656,11 @@ export function computeNetwork(data, d3lib, opts = {}) {
       mutual_k: MUTUAL_K,
       strong_sim: STRONG_SIM,
       fallback_sim: FALLBACK_SIM,
+      rule: balanced ? 'balanced' : 'links',
+      groups: balanced ? balanced.length : null,
     },
+    /* Balanced rule only: the groups, strongest first, each with its mean similarity. */
+    groups: balanced ? balanced.map(function (g) { return { members: g, cohesion: cohesion(sim, g) }; }) : null,
     positions: positions,
     /* `value` — the cosine that set each edge's rest length and strength — stays
        internal. The simulation above is the only thing that reads it; every consumer
@@ -636,6 +670,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
     links: links.map(function (l) {
       const out = { source: l.source, target: l.target };
       if (l.fb) out.fb = true;
+      if (l.bridge) out.bridge = true;
       return out;
     }),
   };
@@ -699,4 +734,96 @@ export function linkageGroups(sim, maxSize, minSim) {
     groups.splice(best[2], 1);
   }
   return groups.sort(function (a, b) { return b.length - a.length || a[0] - b[0]; });
+}
+
+/** Mean pairwise similarity within a group (1 for a single chapter). */
+export function cohesion(sim, g) {
+  if (g.length < 2) return 1;
+  let t = 0;
+  for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) t += sim[g[a]][g[b]];
+  return t / (g.length * (g.length - 1) / 2);
+}
+
+/** Balanced partition: every chapter in exactly one of `nGroups` groups of ⌊n/g⌋ or
+ *  ⌈n/g⌉ members, maximising the total within-group similarity. Pairwise-swap local
+ *  search from `restarts` seeded random starts, keeping the best; a swap's gain is
+ *  read off G[v][x], the summed similarity of v to the members of group x. Groups are
+ *  returned strongest first (mean similarity), members in index order. */
+export function balancedGroups(sim, nGroups, seed = 1, restarts = 30) {
+  const n = sim.length;
+  const g = Math.max(1, Math.min(n, Math.round(nGroups)));
+  const rnd = mulberry32(seed);
+  let best = null, bestScore = -Infinity;
+  for (let r = 0; r < restarts; r++) {
+    const lab = Array.from({ length: n }, function (_, i) { return i % g; });
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = lab[i]; lab[i] = lab[j]; lab[j] = t;
+    }
+    const G = Array.from({ length: n }, function () { return new Float64Array(g); });
+    for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) if (u !== v) G[v][lab[u]] += sim[v][u];
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const A = lab[i], B = lab[j];
+          if (A === B) continue;
+          const gain = G[i][B] - G[i][A] + G[j][A] - G[j][B] - 2 * sim[i][j];
+          if (gain <= 1e-12) continue;
+          for (let v = 0; v < n; v++) {
+            if (v !== i) { G[v][A] -= sim[v][i]; G[v][B] += sim[v][i]; }
+            if (v !== j) { G[v][B] -= sim[v][j]; G[v][A] += sim[v][j]; }
+          }
+          lab[i] = B; lab[j] = A;
+          improved = true;
+        }
+      }
+    }
+    let score = 0;
+    for (let v = 0; v < n; v++) score += G[v][lab[v]];
+    if (score > bestScore + 1e-9) { bestScore = score; best = lab.slice(); }
+  }
+  const groups = Array.from({ length: g }, function () { return []; });
+  best.forEach(function (x, i) { groups[x].push(i); });
+  return groups.map(function (m) { return [cohesion(sim, m), m]; })
+    .sort(function (a, b) { return b[0] - a[0] || a[1][0] - b[1][0]; })
+    .map(function (x) { return x[1]; });
+}
+
+/** Links that follow the groups: inside each group its maximum spanning tree on
+ *  similarity; between groups, one bridge per group to the group it is most similar
+ *  to on average, drawn between the most similar pair across the two (deduplicated). */
+export function linksFromGroups(sim, groups) {
+  const links = [];
+  groups.forEach(function (g) {
+    const tree = [g[0]], rest = g.slice(1);
+    while (rest.length) {
+      let bv = -Infinity, ba = -1, bk = -1;
+      tree.forEach(function (a) {
+        rest.forEach(function (b, k) { if (sim[a][b] > bv) { bv = sim[a][b]; ba = a; bk = k; } });
+      });
+      links.push({ source: ba, target: rest[bk] });
+      tree.push(rest[bk]);
+      rest.splice(bk, 1);
+    }
+  });
+  const seen = new Set();
+  groups.forEach(function (gx, x) {
+    let by = -1, bm = -Infinity;
+    groups.forEach(function (gy, y) {
+      if (y === x) return;
+      let t = 0;
+      gx.forEach(function (i) { gy.forEach(function (j) { t += sim[i][j]; }); });
+      if (t / (gx.length * gy.length) > bm) { bm = t / (gx.length * gy.length); by = y; }
+    });
+    if (by === -1) return;
+    const key = x < by ? x + ':' + by : by + ':' + x;
+    if (seen.has(key)) return;
+    seen.add(key);
+    let bv = -Infinity, pair = null;
+    gx.forEach(function (i) { groups[by].forEach(function (j) { if (sim[i][j] > bv) { bv = sim[i][j]; pair = [i, j]; } }); });
+    links.push({ source: pair[0], target: pair[1], bridge: true });
+  });
+  return links;
 }

@@ -18,7 +18,7 @@ main { position: fixed; inset: 0; }
 #controls { top: .8rem; right: .8rem; width: 17rem; max-height: calc(100vh - 1.6rem); }
 #panel { left: .8rem; bottom: .8rem; width: min(15rem, 40vw); max-height: 45vh; }
 .link { stroke: var(--line); stroke-width: 1.2; }
-.link.fb { stroke-dasharray: 3 3; opacity: .6; }
+.link.fb, .link.bridge { stroke-dasharray: 3 3; opacity: .6; }
 .link.on { stroke: var(--fg); stroke-width: 2; opacity: 1; }
 .node circle { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
 .node text { font-size: 8px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
@@ -51,3 +51,4 @@ fieldset > legend select { margin-left: .3rem; text-transform: none; letter-spac
 #matrix .cell:hover { outline: 1px solid var(--muted); }
 #matrix .cell.cur { outline: 2px solid #c4572d; outline-offset: 0; z-index: 1; }
 .axis, #stats { color: var(--muted); font-size: .7rem; margin: .25rem 0 0; }
+[hidden] { display: none !important; }

@@ -14,7 +14,7 @@
   <svg id="net" role="img" aria-label="Network of handbook chapters"></svg>
 
   <aside id="controls" class="float">
-    <fieldset>
+    <fieldset id="links-box">
       <legend>Links</legend>
       <label>k <output id="k-out"></output><input id="k" type="range" min="1" max="8" step="1"></label>
       <label>strong ≥ <output id="s-out"></output><input id="s" type="range" min="0.55" max="0.85" step="0.005"></label>
@@ -24,13 +24,16 @@
     <fieldset>
       <legend>Groups</legend>
       <div id="rule" class="seg" role="group" aria-label="Group rule"></div>
-      <label>min size <output id="min-out"></output><input id="min" type="range" min="2" max="6" step="1"></label>
+      <div id="balanced-opts">
+        <label>groups <output id="groups-out"></output><input id="groups" type="range" min="2" max="16" step="1"></label>
+      </div>
+      <label id="min-label">min size <output id="min-out"></output><input id="min" type="range" min="2" max="6" step="1"></label>
       <div id="linkage-opts">
         <label>max size <output id="max-out"></output><input id="max" type="range" min="2" max="8" step="1"></label>
         <label>mean sim ≥ <output id="cs-out"></output><input id="cs" type="range" min="0.55" max="0.85" step="0.005"></label>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset id="matrix-box">
       <legend>Matrix <select id="metric" aria-label="Matrix metric"></select></legend>
       <div id="matrix"></div>
       <p class="axis">rows: k 1–8 · columns: strong 0.55 → 0.85</p>

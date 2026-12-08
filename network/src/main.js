@@ -2,7 +2,7 @@
 // from the chapters' similarity matrix (public/sims/, built by export_sims.py).
 import './style.css';
 import * as d3 from 'd3-force';
-import { computeNetwork, buildLinks, components, linkageGroups } from './engine.js';
+import { computeNetwork, buildLinks, components, linkageGroups, cohesion } from './engine.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b', '#b0466c', '#7d7d55',
@@ -10,7 +10,7 @@ const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b'
 const NONE = '#9a9a9f';
 const K_MAX = 8, S_MIN = 0.55, S_MAX = 0.85, S_STEP = 0.01;
 const METRICS = [['unlinked', 'chapters without links'], ['groups', 'groups'], ['largest', 'largest group'], ['links', 'links']];
-const DEFAULTS = { k: 3, s: 0.711, fbon: 1, fb: 0.62, rule: 'components', min: 3, max: 3, cs: 0.70, metric: 'unlinked' };
+const DEFAULTS = { k: 3, s: 0.711, fbon: 1, fb: 0.62, rule: 'balanced', groups: 8, min: 3, max: 3, cs: 0.70, metric: 'unlinked' };
 
 const $ = id => document.getElementById(id);
 const svg = $('net'), info = $('info'), legend = $('legend');
@@ -100,17 +100,21 @@ function update() {
 }
 function render() {
   writeHash();
-  drawMatrix();
+  const balanced = state.rule === 'balanced';
+  if (!balanced) drawMatrix();
   const n = sim.length;
-  const links0 = buildLinks(sim, state.k, state.s, state.fbon ? state.fb : 2);
-  const groups = groupsFor(links0);
+  // Balanced: the engine forms the groups and derives the links from them.
+  let groups = balanced ? [] : groupsFor(buildLinks(sim, state.k, state.s, state.fbon ? state.fb : 2));
   const t0 = performance.now();
   const out = computeNetwork({
     nodes: chapters.map(c => ({ slug: c.slug })), similarity: sim,
-    params: { mutual_k: state.k, strong_sim: state.s, fallback_sim: state.fbon ? state.fb : 2 },
+    params: balanced ? { rule: 'balanced', groups: state.groups }
+      : { mutual_k: state.k, strong_sim: state.s, fallback_sim: state.fbon ? state.fb : 2 },
     groups: state.rule === 'linkage' ? groups : [],
   }, d3, { seed: 7 });
   const ms = performance.now() - t0;
+  if (balanced) groups = out.groups.map(g => g.members);
+  const coh = groups.map(g => cohesion(sim, g));
   const cluster = new Array(n).fill(null);
   groups.forEach((g, ci) => g.forEach(i => { cluster[i] = ci; }));
   const nodes = chapters.map((c, i) => ({ ...c, x: out.positions[i][0], y: out.positions[i][1], cluster: cluster[i] }));
@@ -122,7 +126,7 @@ function render() {
   const lines = out.links.map(l => {
     adj[l.source].add(l.target); adj[l.target].add(l.source);
     const a = nodes[l.source], b = nodes[l.target];
-    return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'link' + (l.fb ? ' fb' : '') }, gl);
+    return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'link' + (l.fb ? ' fb' : '') + (l.bridge ? ' bridge' : '') }, gl);
   });
   const marks = nodes.map((nd, i) => {
     const g = el('g', { class: 'node', tabindex: 0 }, gn);
@@ -163,28 +167,36 @@ function render() {
     const li = document.createElement('li');
     const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = color(ci);
     li.appendChild(sw);
-    li.appendChild(document.createTextNode(`${labelFor(g).join(', ') || g.map(i => surname(nodes[i])).join(', ')} (${g.length})`));
+    li.appendChild(document.createTextNode(`${labelFor(g).join(', ') || g.map(i => surname(nodes[i])).join(', ')} (${g.length} · ${coh[ci].toFixed(2)})`));
     li.addEventListener('mouseenter', () => marks.forEach((m, j) => m.classList.toggle('dim', nodes[j].cluster !== ci)));
     li.addEventListener('mouseleave', clear);
     legend.appendChild(li);
   });
   const deg = new Array(n).fill(0);
   out.links.forEach(l => { deg[l.source]++; deg[l.target]++; });
-  const fbn = out.links.filter(l => l.fb).length;
-  $('stats').textContent = `${out.links.length} links (${fbn} fallback) · ${deg.filter(d => !d).length} without links · ` +
-    `${groups.length} groups · layout ${Math.round(ms)} ms`;
+  const fbn = out.links.filter(l => l.fb).length, brn = out.links.filter(l => l.bridge).length;
+  const mean = coh.length ? coh.reduce((a, b) => a + b, 0) / coh.length : 0;
+  $('stats').textContent = (balanced ? `${out.links.length} links (${brn} between groups)`
+    : `${out.links.length} links (${fbn} fallback) · ${deg.filter(d => !d).length} without links`) +
+    ` · ${groups.length} groups` + (coh.length ? `, mean sim ${mean.toFixed(2)} (min ${Math.min(...coh).toFixed(2)})` : '') +
+    ` · layout ${Math.round(ms)} ms`;
 }
 
 // ── controls ──
 function sync() {
   $('rule').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.rule));
-  for (const [id, key] of [['k', 'k'], ['s', 's'], ['fb', 'fb'], ['min', 'min'], ['max', 'max'], ['cs', 'cs']]) {
+  for (const [id, key] of [['k', 'k'], ['s', 's'], ['fb', 'fb'], ['min', 'min'], ['max', 'max'], ['cs', 'cs'], ['groups', 'groups']]) {
     $(id).value = state[key];
-    $(id + '-out').textContent = id === 'k' || id === 'min' || id === 'max' ? state[key] : fmt(state[key]);
+    $(id + '-out').textContent = ['k', 'min', 'max', 'groups'].includes(id) ? state[key] : fmt(state[key]);
   }
   $('fb-on').checked = !!state.fbon;
   $('fb').disabled = !state.fbon;
   $('linkage-opts').hidden = state.rule !== 'linkage';
+  const balanced = state.rule === 'balanced';
+  $('balanced-opts').hidden = !balanced;
+  $('min-label').hidden = balanced;
+  $('links-box').hidden = balanced;
+  $('matrix-box').hidden = balanced;
   $('metric').value = state.metric;
 }
 function segmented(id, options, key, onChange) {
@@ -202,11 +214,11 @@ async function init() {
     fetch('sims/gte-base-en-v1-5-512.json').then(r => r.json()),
   ]);
   readHash();
-  segmented('rule', [['components', 'linked'], ['linkage', 'similar']], 'rule', update);
+  segmented('rule', [['balanced', 'balanced'], ['components', 'linked'], ['linkage', 'similar']], 'rule', update);
   METRICS.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; $('metric').appendChild(o); });
   $('metric').addEventListener('change', e => { state.metric = e.target.value; update(); });
   $('fb-on').addEventListener('change', e => { state.fbon = e.target.checked ? 1 : 0; sync(); update(); });
-  for (const id of ['k', 's', 'fb', 'min', 'max', 'cs'])
+  for (const id of ['k', 's', 'fb', 'min', 'max', 'cs', 'groups'])
     $(id).addEventListener('input', e => { state[id] = +e.target.value; sync(); update(); });
   sync();
   update();
