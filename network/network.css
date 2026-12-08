@@ -1,0 +1,24 @@
+:root { --fg: #1d1d1f; --muted: #6e6e73; --line: #c7c7cc; --bg: #fff; font-family: Garamond, "EB Garamond", Georgia, serif; }
+@media (prefers-color-scheme: dark) { :root { --fg: #f2f2f7; --muted: #a1a1a6; --line: #48484a; --bg: #161617; } }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+header { padding: 1.5rem 2rem 0; }
+h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+header p { color: var(--muted); margin: 0; }
+main { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 2rem 2rem; }
+#net { flex: 1 1 560px; max-width: 760px; aspect-ratio: 1; }
+#panel { flex: 0 1 320px; }
+.link { stroke: var(--line); stroke-width: 1.2; }
+.link.fb { stroke-dasharray: 3 3; opacity: .6; }
+.link.on { stroke: var(--fg); stroke-width: 2; opacity: 1; }
+.node circle { stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
+.node text { font-size: 11px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.dim { opacity: .18; }
+#info h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
+#info .authors { color: var(--muted); margin: 0 0 .8rem; }
+#info ol { padding-left: 1.2rem; }
+#info li { margin-bottom: .4rem; }
+#info .sim { color: var(--muted); font-size: .85em; }
+.hint, #params { color: var(--muted); font-size: .9rem; }
+#legend { list-style: none; padding: 0; margin: 1.5rem 0 1rem; }
+#legend li { cursor: pointer; margin: .3rem 0; display: flex; gap: .5rem; align-items: baseline; }
+#legend .sw { width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
