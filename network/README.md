@@ -22,7 +22,7 @@ hb init                         # first time: sync + build .venv on the cluster
 hb submit jobs/embed.sh && hb wait && hb pull
 python build.py                 # options: --vectors chunked|truncated --k 3 --strong 0.71 --fallback 0.62
 npm install                     # first time
-npm run dev                     # http://localhost:5173, reloads when build.py rewrites network.json
+npm run dev                     # http://localhost:8000, reloads when build.py rewrites network.json
 npm run build                   # static site in dist/
 ```
 
