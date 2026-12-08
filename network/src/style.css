@@ -1,5 +1,5 @@
-:root { --fg: #1d1d1f; --muted: #6e6e73; --line: #c7c7cc; --bg: #fff; font-family: Garamond, "EB Garamond", Georgia, serif; }
-@media (prefers-color-scheme: dark) { :root { --fg: #f2f2f7; --muted: #a1a1a6; --line: #48484a; --bg: #161617; } }
+:root { --fg: #f2f2f7; --muted: #a1a1a6; --line: #48484a; --bg: #161617; font-family: Garamond, "EB Garamond", Georgia, serif; }
+@media (prefers-color-scheme: dark) { :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #c7c7cc; --bg: #fff; } }
 body { margin: 0; background: var(--bg); color: var(--fg); }
 header { padding: 1.5rem 2rem 0; }
 h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
