@@ -18,4 +18,4 @@ export PYTHONUNBUFFERED=1 HF_HOME=/scratch/$USER/.cache/huggingface
 
 nvidia-smi --query-gpu=name,memory.total --format=csv
 python -c "import torch; print(torch.__version__, torch.cuda.get_device_name(0), torch.cuda.get_arch_list())"
-python embed.py --device cuda --out results/embeddings.npz
+python embed.py --model Alibaba-NLP/gte-base-en-v1.5 --chunk 512 --device cuda

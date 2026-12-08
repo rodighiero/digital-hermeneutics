@@ -1,5 +1,5 @@
 // Parameter playground: links, groups and layout are recomputed live in the browser
-// from per-embedding similarity matrices (public/sims/*.json, built by export_sims.py).
+// from the chapters' similarity matrix (public/sims/, built by export_sims.py).
 import './style.css';
 import * as d3 from 'd3-force';
 import { computeNetwork, buildLinks, components, linkageGroups } from './engine.js';
@@ -9,14 +9,13 @@ const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b'
                 '#5a7fb0', '#a8653a', '#6a9a5c', '#9a6fb5'];
 const NONE = '#9a9a9f';
 const K_MAX = 8, S_MIN = 0.55, S_MAX = 0.85, S_STEP = 0.01;
-const CHUNKS = [['256', '256'], ['512', '512'], ['1024', '1024'], ['whole', 'whole text']];
 const METRICS = [['unlinked', 'chapters without links'], ['groups', 'groups'], ['largest', 'largest group'], ['links', 'links']];
-const DEFAULTS = { m: 'gte-base', c: '512', k: 3, s: 0.711, fbon: 1, fb: 0.62, rule: 'components', min: 3, max: 3, cs: 0.70, metric: 'unlinked' };
+const DEFAULTS = { k: 3, s: 0.711, fbon: 1, fb: 0.62, rule: 'components', min: 3, max: 3, cs: 0.70, metric: 'unlinked' };
 
 const $ = id => document.getElementById(id);
 const svg = $('net'), info = $('info'), legend = $('legend');
 const state = { ...DEFAULTS };
-let chapters = [], variants = [], sims = {}, sim = null;
+let chapters = [], sim = null;
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
@@ -178,8 +177,6 @@ function render() {
 
 // ── controls ──
 function sync() {
-  $('model').value = state.m;
-  $('chunk').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.c));
   $('rule').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.rule));
   for (const [id, key] of [['k', 'k'], ['s', 's'], ['fb', 'fb'], ['min', 'min'], ['max', 'max'], ['cs', 'cs']]) {
     $(id).value = state[key];
@@ -198,33 +195,20 @@ function segmented(id, options, key, onChange) {
     $(id).appendChild(b);
   });
 }
-async function loadSim() {
-  const v = variants.find(x => x.label === state.m && x.chunk === state.c) ||
-            variants.find(x => x.label === state.m) || variants[0];
-  state.m = v.label; state.c = v.chunk;
-  if (!sims[v.id]) sims[v.id] = await (await fetch(`sims/${v.id}.json`)).json();
-  sim = sims[v.id];
-  sync();
-  update();
-}
-
 async function init() {
-  [chapters, variants] = await Promise.all([
+  // Embedding: gte-base-en-v1.5, full text in 512-token chunks (see embed.py).
+  [chapters, sim] = await Promise.all([
     fetch('chapters.json').then(r => r.json()),
-    fetch('sims/index.json').then(r => r.json()),
+    fetch('sims/gte-base-en-v1-5-512.json').then(r => r.json()),
   ]);
   readHash();
-  [...new Set(variants.map(v => v.label))].forEach(l => {
-    const o = document.createElement('option'); o.value = o.textContent = l; $('model').appendChild(o);
-  });
-  segmented('chunk', CHUNKS, 'c', loadSim);
   segmented('rule', [['components', 'linked'], ['linkage', 'similar']], 'rule', update);
   METRICS.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; $('metric').appendChild(o); });
-  $('model').addEventListener('change', e => { state.m = e.target.value; loadSim(); });
   $('metric').addEventListener('change', e => { state.metric = e.target.value; update(); });
   $('fb-on').addEventListener('change', e => { state.fbon = e.target.checked ? 1 : 0; sync(); update(); });
   for (const id of ['k', 's', 'fb', 'min', 'max', 'cs'])
     $(id).addEventListener('input', e => { state[id] = +e.target.value; sync(); update(); });
-  await loadSim();
+  sync();
+  update();
 }
 init();

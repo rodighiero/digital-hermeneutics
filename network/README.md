@@ -9,7 +9,7 @@ One node per chapter; a link joins two chapters that are among each other's 3 mo
 | Step | Where | Script | Output |
 |---|---|---|---|
 | 1. Extract text (title + body; no author line, headings, references, footnotes, tables) | local | `extract.py --docx <processed chapters>` | `data/chapters.jsonl` (git-ignored) |
-| 2. Embedding sweep: 4 models × 4 text modes (`jobs/grid.txt`) | Hábrók, A100 job array | `jobs/sweep.sh` → `embed.py` | `results/emb-*.npz` (git-ignored) |
+| 2. Embed with gte-base-en-v1.5, full text in 512-token chunks | Hábrók, A100 | `jobs/embed.sh` → `embed.py` | `results/emb-*.npz` (git-ignored) |
 | 3. Export similarity matrices and keywords | local | `export_sims.py` | `public/sims/*.json`, `public/chapters.json` |
 | 4. Playground: links, groups and layout computed live | browser (Vite) | `index.html`, `src/main.js`, `src/engine.js` | |
 | (canonical build) | local | `build.py` → `layout.cjs` → `src/engine.js` | `network.json` |
@@ -18,7 +18,6 @@ One node per chapter; a link joins two chapters that are among each other's 3 mo
 
 ## Playground
 
-- **Embedding**: model (gte-base, gte-large, nomic, bge-m3) and text mode (256/512/1024-token chunks averaged, or the whole text).
 - **Links**: k, strong threshold, fallback on/off and threshold.
 - **Groups**: *linked* (connected by solid links) or *similar* (average-linkage, capped size and mean similarity); minimum size.
 - **Matrix**: k (rows 1–8) × strong (columns 0.55–0.85); shade = chapters without links, number of groups, largest group or links. Click a cell to use it.
@@ -30,7 +29,7 @@ One node per chapter; a link joins two chapters that are among each other's 3 mo
 python extract.py --docx ~/GitHub/handbook-upload/out
 hb connect                      # once per 8 h (MFA)
 hb init                         # sync + build .venv on the cluster
-hb submit jobs/sweep.sh && hb wait && hb pull
+hb submit jobs/embed.sh && hb wait && hb pull   # jobs/sweep.sh + grid.txt: optional multi-model sweep
 python export_sims.py
 npm install && npm run dev      # http://localhost:8000
 python build.py                 # canonical network.json: --k 3 --strong 0.711 --fallback 0.62 --clusters components|linkage
