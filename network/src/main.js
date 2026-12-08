@@ -7,10 +7,10 @@ import k6 from '../network-k6.json';
 
 // Variants shown by the buttons in the panel.
 const VARIANTS = [
+  { key: 'base', label: 'k = 3 + fallback', data: base },
   { key: 'k4', label: 'k = 4', data: k4 },
   { key: 'k5', label: 'k = 5', data: k5 },
   { key: 'k6', label: 'k = 6', data: k6 },
-  { key: 'base', label: 'k = 3 + fallback', data: base },
 ];
 
   const NS = 'http://www.w3.org/2000/svg';
