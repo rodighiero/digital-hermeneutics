@@ -1,7 +1,7 @@
 """Render network.json as a standalone, self-contained HTML figure (clusters.html).
 
-The positions, links and clusters are the ones build.py baked; nothing is recomputed.
-Black and white: each cluster is a pebble drawn as a dotted outline and a numbered badge; the legend gives its terms, size
+The positions and clusters are the ones build.py baked; nothing is recomputed. No links are drawn.
+Black and white: each cluster is a pebble drawn as a dotted outline, its keywords below it; the legend gives its terms, size
 and mean within-group similarity. Hover gives each chapter's details.
 
     python render.py [--net network.json] [--out clusters.html]
@@ -65,7 +65,7 @@ def pebble(points, pad=HULL, n=72):
         c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
         c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
         d += f"C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
-    return d + "Z", min(y for _, y in pts)
+    return d + "Z", max(y for _, y in pts)
 
 
 def hull(points):
@@ -97,7 +97,7 @@ def main():
     a = ap.parse_args()
 
     net = json.load(open(a.net))
-    nodes, links, clusters = net["nodes"], net["links"], net["clusters"]
+    nodes, clusters = net["nodes"], net["clusters"]
     sim = np.array(json.load(open(a.sims)))
     baseline = float(np.median(sim[np.triu_indices(len(sim), 1)]))
     w, h = net["canvas"]["w"], net["canvas"]["h"]
@@ -105,24 +105,19 @@ def main():
 
     svg = []
     # islands: pebbles
-    top = {}
+    bottom = {}
     for c in clusters:
-        d, top[c["id"]] = pebble([(title[s]["x"], title[s]["y"]) for s in c["slugs"]])
+        d, bottom[c["id"]] = pebble([(title[s]["x"], title[s]["y"]) for s in c["slugs"]])
         svg.append(f'<path class="island" data-c="{c["id"]}" d="{d}"/>')
-    # links: solid inside a cluster, dashed between clusters
-    for l in links:
-        s, t = nodes[l["source"]], nodes[l["target"]]
-        cls = "link bridge" if l.get("bridge") else "link"
-        svg.append(f'<line class="{cls}" data-s="{l["source"]}" data-t="{l["target"]}" '
-                   f'x1="{s["x"]}" y1="{s["y"]}" x2="{t["x"]}" y2="{t["y"]}"/>')
-    # badges: cluster number above each island
+    # badges: the cluster's keywords just below each island
     badges = []
     for c in clusters:
-        xs = [title[s]["x"] for s in c["slugs"]]
-        bx, by = sum(xs) / len(xs), top[c["id"]] - 11
-        badges.append((bx - 9, by - 9, bx + 9, by + 9))
-        svg.append(f'<g class="badge" data-c="{c["id"]}"><circle cx="{bx:.1f}" cy="{by:.1f}" r="8"/>'
-                   f'<text x="{bx:.1f}" y="{by + 3.5:.1f}">{c["id"] + 1}</text></g>')
+        text = ", ".join(c["terms"])
+        bx = sum(title[s]["x"] for s in c["slugs"]) / len(c["slugs"])
+        by = bottom[c["id"]] + 14
+        half = len(text) * 3.0 + 2
+        badges.append((bx - half, by - 9, bx + half, by + 4))
+        svg.append(f'<text class="badge" data-c="{c["id"]}" x="{bx:.1f}" y="{by:.1f}">{esc(text)}</text>')
     # nodes + name labels, each placed where it overlaps the fewest dots and labels
     centre = {}
     for c in clusters:
@@ -169,12 +164,9 @@ def main():
 
     legend = []
     for c in clusters:
-        weak = c["cohesion"] < baseline + 0.02
         legend.append(
-            f'<li data-c="{c["id"]}" tabindex="0"><span class="no">{c["id"] + 1}</span>'
-            f'<span><b>{esc(", ".join(c["terms"]))}</b><br>'
-            f'<span class="meta">{c["size"]} chapters · similarity {c["cohesion"]:.2f}'
-            f'{" · close to the book average" if weak else ""}</span></span></li>')
+            f'<li data-c="{c["id"]}" tabindex="0"><span>{esc(", ".join(c["terms"]))}</span>'
+            f'<span class="num">{c["cohesion"]:.2f}</span></li>')
 
     data = {"nodes": [{"title": n["title"], "authors": n["authors"], "cluster": n["cluster"],
                        "related": [[title[r["slug"]]["apa"].split(",")[0], r["sim"]] for r in n["related"]]}
@@ -183,11 +175,9 @@ def main():
 
     vb = f"{x0:.0f} {y0:.0f} {x1 - x0:.0f} {y1 - y0:.0f}"
     p = net["params"]
-    note = (f"{len(nodes)} chapters in {len(clusters)} groups of equal size, chosen to maximise the similarity "
-            f"within each group (embedding: {p['model'].split('/')[-1]}). Solid lines: each group's strongest "
-            f"connections; dashed: each group's link to its most similar group. Dot size: chapter length. "
-            f"Similarity is the mean cosine within a group; any two chapters of the book score {baseline:.2f} "
-            f"on average.")
+    note = (f"Equal-size groups that maximise textual similarity ({p['model'].split('/')[-1]}). "
+            f"Number: mean similarity within the group; book average {baseline:.2f}. "
+            f"Dot size: chapter length. Hover for details.")
 
     page = f"""<!doctype html>
 <html lang="en">
@@ -199,81 +189,67 @@ def main():
 :root {{ color-scheme: light; --bg:#ffffff; --fg:#0b0b0b; --muted:#6b6b6b; --line:#c2c2c2; --grid:#e7e7e7; --ring:#ffffff; }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, sans-serif; }}
-main {{ max-width: 1180px; margin: 0 auto; padding: 1.5rem; }}
-h1 {{ font-size: 1.25rem; margin: 0; }}
-.sub {{ color: var(--muted); margin: .2rem 0 1rem; max-width: 70ch; }}
-.fig {{ display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }}
-@media (max-width: 860px) {{ .fig {{ grid-template-columns: 1fr; }} }}
+main {{ max-width: 1120px; margin: 0 auto; padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1.5rem; align-items: center; }}
+@media (max-width: 760px) {{ main {{ grid-template-columns: 1fr; }} }}
+aside {{ font-size: 12px; line-height: 1.4; }}
+h1 {{ font-size: 14px; margin: 0; }}
+.sub {{ color: var(--muted); margin: .1rem 0 .7rem; }}
 svg {{ width: 100%; height: auto; display: block; }}
 .island {{ fill: none; stroke: #8a8a8a; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 4; }}
 .island.dim {{ opacity: .3; }}
-.link {{ stroke: var(--line); stroke-width: 1.5; }}
-.link.bridge {{ stroke-dasharray: 3 4; }}
 .dot {{ fill: var(--fg); stroke: var(--ring); stroke-width: 2; }}
 .hit {{ fill: transparent; }}
 .node {{ cursor: pointer; outline: none; }}
 .node text {{ font-size: 10px; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }}
-.badge circle {{ fill: var(--bg); stroke: var(--fg); stroke-width: 1.2; }}
-.badge text {{ font-size: 9.5px; font-weight: 700; fill: var(--fg); text-anchor: middle; }}
+.badge {{ font-size: 10.5px; font-weight: 700; fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }}
 .dim {{ opacity: .15; }}
-.link.on {{ stroke: var(--fg); }}
 svg * {{ transition: opacity .12s; }}
-#legend {{ list-style: none; margin: 0; padding: 0; }}
-#legend li {{ display: flex; gap: .6rem; padding: .45rem .3rem; border-radius: 4px; cursor: default; }}
+#legend {{ list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--grid); }}
+#legend li {{ display: flex; justify-content: space-between; gap: .6rem; padding: .28rem .2rem; border-bottom: 1px solid var(--grid); cursor: default; }}
+.num {{ color: var(--muted); font-variant-numeric: tabular-nums; }}
 #legend li:hover, #legend li:focus {{ background: color-mix(in srgb, var(--fg) 6%, transparent); outline: none; }}
-.no {{ flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.2px solid var(--fg); background: var(--bg); color: var(--fg); font-size: 10px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }}
 .meta {{ color: var(--muted); font-size: 12px; }}
 #tip {{ position: fixed; pointer-events: none; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .55rem .7rem; max-width: 300px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; z-index: 2; }}
 #tip b {{ display: block; margin-bottom: .2rem; }}
 #tip .meta {{ display: block; }}
 #tip ol {{ margin: .3rem 0 0; padding-left: 1.1rem; }}
-.note {{ color: var(--muted); font-size: 12px; margin-top: 1rem; max-width: 70ch; }}
+.note {{ color: var(--muted); font-size: 11px; margin: .7rem 0 0; }}
 </style>
 </head>
 <body>
 <main>
-<h1>Digital Hermeneutics Handbook: chapter clusters</h1>
-<p class="sub">{len(nodes)} chapters, {len(clusters)} clusters of {clusters[0]["size"]}, grouped by textual similarity. Hover a chapter or a cluster.</p>
-<div class="fig">
 <svg id="net" viewBox="{vb}" role="img" aria-label="Network of {len(nodes)} handbook chapters in {len(clusters)} clusters">
 {chr(10).join(svg)}
 </svg>
+<aside>
+<h1>Digital Hermeneutics Handbook</h1>
+<p class="sub">{len(nodes)} chapters · {len(clusters)} clusters of {clusters[0]["size"]}</p>
 <ul id="legend">
 {chr(10).join(legend)}
 </ul>
-</div>
 <p class="note">{esc(note)}</p>
+</aside>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
 const D = {json.dumps(data, ensure_ascii=False)};
 const svg = document.getElementById('net'), tip = document.getElementById('tip');
-const nodes = [...svg.querySelectorAll('.node')], links = [...svg.querySelectorAll('.link')];
+const nodes = [...svg.querySelectorAll('.node')];
 const islands = [...svg.querySelectorAll('.island, .badge')], items = [...document.querySelectorAll('#legend li')];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
 function clear() {{
-  [...nodes, ...links, ...islands].forEach(e => e.classList.remove('dim', 'on'));
+  [...nodes, ...islands].forEach(e => e.classList.remove('dim'));
   tip.style.display = 'none';
 }}
 function showCluster(c) {{
   nodes.forEach(n => n.classList.toggle('dim', n.dataset.c !== String(c)));
   islands.forEach(e => e.classList.toggle('dim', e.dataset.c !== String(c)));
-  links.forEach(l => {{
-    const a = nodes[l.dataset.s].dataset.c, b = nodes[l.dataset.t].dataset.c;
-    l.classList.toggle('dim', !(a === String(c) && b === String(c)));
-  }});
 }}
 function showNode(i, ev) {{
-  const nb = new Set([String(i)]);
-  links.forEach(l => {{
-    const on = l.dataset.s === String(i) || l.dataset.t === String(i);
-    l.classList.toggle('on', on); l.classList.toggle('dim', !on);
-    if (on) {{ nb.add(l.dataset.s); nb.add(l.dataset.t); }}
-  }});
-  nodes.forEach(n => n.classList.toggle('dim', !nb.has(n.dataset.i)));
   const n = D.nodes[i], c = D.clusters[n.cluster];
+  showCluster(n.cluster);
   tip.innerHTML = `<b>${{esc(n.title)}}</b><span class="meta">${{esc(n.authors)}}</span>` +
-    `<span class="meta">Cluster ${{n.cluster + 1}}: ${{esc(c.terms.join(', '))}}</span>` +
+    `<span class="meta">Cluster: ${{esc(c.terms.join(', '))}}</span>` +
     `<ol>${{n.related.map(([s, v]) => `<li>${{esc(s)}} <span class="meta" style="display:inline">${{v.toFixed(2)}}</span></li>`).join('')}}</ol>`;
   tip.style.display = 'block';
   const r = ev && ev.clientX != null ? {{x: ev.clientX, y: ev.clientY}} : (() => {{ const b = nodes[i].getBoundingClientRect(); return {{x: b.right, y: b.top}}; }})();
