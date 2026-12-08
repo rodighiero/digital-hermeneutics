@@ -32,7 +32,7 @@ const path = require('path');
 // for d3-force. The page itself draws the baked result with plain DOM calls, which is
 // why the library lives here beside its one consumer rather than in js/, where it
 // would be published to readers who never load it.
-const d3 = require(path.resolve(__dirname, 'vendor', 'd3.v7.min.js'));
+const d3 = require(path.resolve(__dirname, 'vendor', 'd3.v7.min.cjs'));
 
 // ── Layout constants (formerly in _layouts/home.html) ──
 const NODE_RADIUS = 3;
@@ -194,6 +194,14 @@ function main(input) {
   if (P.strong_sim != null) STRONG_SIM = P.strong_sim;
   if (P.fallback_sim != null) FALLBACK_SIM = P.fallback_sim;
   if (P.mutual_k != null) MUTUAL_K = P.mutual_k;
+  // Optional groups (index lists) from build.py: members are pulled together and
+  // treated as one island, but these pairs are never emitted as visible links.
+  const groupLinks = [];
+  (data.groups || []).forEach(function (g) {
+    for (let a = 0; a < g.length; a++)
+      for (let b = a + 1; b < g.length; b++)
+        groupLinks.push({ source: g[a], target: g[b], value: data.similarity[g[a]][g[b]], group: true });
+  });
   const pubs = data.nodes;
   const sim = data.similarity;
   const N = pubs.length;
@@ -281,7 +289,7 @@ function main(input) {
 
   // ── Component anchoring targets (uses link indices; run before forceLink) ──
   const adj = Array.from({ length: N }, function () { return []; });
-  links.forEach(function (l) { adj[l.source].push(l.target); adj[l.target].push(l.source); });
+  links.concat(groupLinks).forEach(function (l) { adj[l.source].push(l.target); adj[l.target].push(l.source); });
   const comp = new Array(N).fill(-1);
   let c = 0;
   for (let i = 0; i < N; i++) {
@@ -486,7 +494,7 @@ function main(input) {
     // forceLink mutates link.source/target into node refs — give it a copy so the
     // emitted `links` keep their integer indices. A fresh copy per bake, since the
     // previous one now holds the previous bake's node objects.
-    const simLinks = links.map(function (l) { return { source: l.source, target: l.target, value: l.value }; });
+    const simLinks = links.concat(groupLinks).map(function (l) { return { source: l.source, target: l.target, value: l.value }; });
 
     const simulation = d3.forceSimulation(nodes)
       .alphaDecay(0.005)

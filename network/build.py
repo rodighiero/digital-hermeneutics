@@ -1,6 +1,6 @@
 """Build network.json from the chapter embeddings: similarity, links, layout, clusters.
 
-Adapted from rodighiero/scripts/build-network.py. Links and layout come from layout.js
+Adapted from rodighiero/scripts/build-network.py. Links and layout come from layout.cjs
 (mutual k-nearest neighbours + fallback, d3-force). Because chapters of one book are
 closer to each other than separate papers, the thresholds default to values read off
 this corpus's own similarity distribution instead of the site's fixed 0.65 / 0.60.
@@ -19,7 +19,6 @@ from collections import Counter
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MIN_CLUSTER_SIZE = 3
 CLUSTER_TERMS = 3
 RELATED_K = 3
 _WORD_RE = re.compile(r"[a-zàâäçéèêëîïôöùûüÿœ']{4,}")
@@ -93,6 +92,30 @@ def components(n, links):
     return sorted(groups.values(), key=len, reverse=True)
 
 
+def linkage_groups(sim, max_size, min_sim):
+    """Average-linkage agglomerative clustering on cosine similarity, capped at max_size.
+
+    Repeatedly merges the two most similar groups (mean pairwise similarity) whose
+    combined size stays within max_size, until no allowed merge reaches min_sim.
+    """
+    groups = [[i] for i in range(len(sim))]
+    while True:
+        best = None
+        for x in range(len(groups)):
+            for y in range(x + 1, len(groups)):
+                if len(groups[x]) + len(groups[y]) > max_size:
+                    continue
+                d = float(np.mean([sim[i, j] for i in groups[x] for j in groups[y]]))
+                if best is None or d > best[0]:
+                    best = (d, x, y)
+        if best is None or best[0] < min_sim:
+            break
+        _, x, y = best
+        groups[x] = groups[x] + groups[y]
+        del groups[y]
+    return sorted(groups, key=lambda g: (-len(g), g[0]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=os.path.join(HERE, "data", "chapters.jsonl"))
@@ -100,6 +123,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "network.json"))
     ap.add_argument("--vectors", choices=("chunked", "truncated"), default="chunked")
     ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--clusters", choices=("linkage", "components"), default="linkage",
+                    help="linkage: small groups by similarity; components: groups of solid links (site rule)")
+    ap.add_argument("--max-size", type=int, default=3, help="largest group (linkage)")
+    ap.add_argument("--cluster-sim", type=float, default=0.70, help="min mean similarity within a group (linkage)")
+    ap.add_argument("--min-size", type=int, default=2, help="smallest group shown as a cluster")
     ap.add_argument("--strong", type=float, help="min similarity for a mutual link (default: median 2nd-best)")
     ap.add_argument("--fallback", type=float, help="min similarity for a fallback link (default: min best)")
     a = ap.parse_args()
@@ -122,20 +150,24 @@ def main():
     print(f"best-match sim: min {srt[:, 0].min():.3f}  median {np.median(srt[:, 0]):.3f}  max {srt[:, 0].max():.3f}")
     print(f"thresholds: mutual k={a.k}, strong {strong}, fallback {fallback}")
 
+    if a.clusters == "linkage":
+        groups = [g for g in linkage_groups(sim, a.max_size, a.cluster_sim) if len(g) >= a.min_size]
     payload = {
+        "groups": groups if a.clusters == "linkage" else [],
         "nodes": [{"slug": s} for s in slugs],
         "similarity": [[round(float(x), 4) for x in row] for row in sim],
         "params": {"strong_sim": strong, "fallback_sim": fallback, "mutual_k": a.k},
     }
-    proc = subprocess.run(["node", os.path.join(HERE, "layout.js")], input=json.dumps(payload),
+    proc = subprocess.run(["node", os.path.join(HERE, "layout.cjs")], input=json.dumps(payload),
                           capture_output=True, text=True)
     if proc.returncode != 0:
         sys.stderr.write(proc.stderr)
-        raise SystemExit("layout.js failed (is Node installed?)")
+        raise SystemExit("layout.cjs failed (is Node installed?)")
     lay = json.loads(proc.stdout)
     links = lay["links"]
 
-    groups = [g for g in components(n, [l for l in links if not l.get("fb")]) if len(g) >= MIN_CLUSTER_SIZE]
+    if a.clusters == "components":
+        groups = [g for g in components(n, [l for l in links if not l.get("fb")]) if len(g) >= a.min_size]
     texts = [f"{r['title']}. {r['text']}" for r in recs]
     terms = terms_for(groups, texts)
     cluster_of = {}
@@ -157,6 +189,7 @@ def main():
         })
 
     out = {"canvas": lay["canvas"], "params": {**lay["params"], "vectors": a.vectors,
+           "clusters": a.clusters, "max_size": a.max_size, "cluster_sim": a.cluster_sim,
            "model": str(z["model"]), "chunk": int(z["chunk"])},
            "nodes": nodes, "links": links, "clusters": clusters}
     json.dump(out, open(a.out, "w"), ensure_ascii=False, indent=1)
