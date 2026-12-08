@@ -68,6 +68,17 @@ import data from '../network.json';
     }
     svg.addEventListener('mouseleave', clear);
 
+  // Float the panel over the emptiest corner of the network (header holds the top-left).
+  const W = data.canvas.w, H = data.canvas.h;
+  const corners = { 'bottom-right': [1, 1], 'bottom-left': [0, 1], 'top-right': [1, 0] };
+  let best = null, bestCount = Infinity;
+  for (const k in corners) {
+    const [cx, cy] = corners[k];
+    const count = nodes.filter(n => (cx ? n.x > W * 0.58 : n.x < W * 0.42) && (cy ? n.y > H * 0.52 : n.y < H * 0.48)).length;
+    if (count < bestCount) { best = k; bestCount = count; }
+  }
+  document.getElementById('panel').dataset.corner = best;
+
     const legend = document.getElementById('legend');
     data.clusters.forEach(function (c) {
       const li = document.createElement('li');

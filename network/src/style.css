@@ -1,24 +1,37 @@
 :root { --fg: #f2f2f7; --muted: #a1a1a6; --line: #48484a; --bg: #161617; font-family: Garamond, "EB Garamond", Georgia, serif; }
 @media (prefers-color-scheme: dark) { :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #c7c7cc; --bg: #fff; } }
-body { margin: 0; background: var(--bg); color: var(--fg); }
-header { padding: 1.5rem 2rem 0; }
-h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
-header p { color: var(--muted); margin: 0; }
-main { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 2rem 2rem; }
-#net { flex: 1 1 560px; max-width: 760px; aspect-ratio: 1; }
-#panel { flex: 0 1 320px; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); overflow: hidden; }
+/* The network fills the window; the title and the panel float over it. */
+header { position: fixed; top: .9rem; left: 1.1rem; z-index: 2; pointer-events: none; }
+h1 { font-size: 1.05rem; margin: 0; }
+header p { color: var(--muted); margin: .1rem 0 0; font-size: .8rem; }
+main { position: fixed; inset: 0; }
+#net { position: absolute; inset: 2.6rem .5rem .5rem; width: calc(100% - 1rem); height: calc(100% - 3.1rem); }
+#panel {
+  position: fixed; right: .8rem; bottom: .8rem; z-index: 2;  /* corner set by main.js */
+  width: min(15rem, 42vw); max-height: 48vh; overflow-y: auto;
+  padding: .6rem .75rem; font-size: .78rem; line-height: 1.3;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--line); border-radius: 8px;
+}
 .link { stroke: var(--line); stroke-width: 1.2; }
 .link.fb { stroke-dasharray: 3 3; opacity: .6; }
 .link.on { stroke: var(--fg); stroke-width: 2; opacity: 1; }
 .node circle { stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
 .node text { font-size: 11px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .dim { opacity: .18; }
-#info h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
-#info .authors { color: var(--muted); margin: 0 0 .8rem; }
-#info ol { padding-left: 1.2rem; }
-#info li { margin-bottom: .4rem; }
+#info h2 { font-size: .9rem; margin: 0 0 .2rem; }
+#info .authors { color: var(--muted); margin: 0 0 .4rem; }
+#info ol { padding-left: 1rem; margin: .2rem 0 0; }
+#info li { margin-bottom: .25rem; }
 #info .sim { color: var(--muted); font-size: .85em; }
-.hint, #params { color: var(--muted); font-size: .9rem; }
-#legend { list-style: none; padding: 0; margin: 1.5rem 0 1rem; }
-#legend li { cursor: pointer; margin: .3rem 0; display: flex; gap: .5rem; align-items: baseline; }
-#legend .sw { width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
+.hint, #params { color: var(--muted); margin: 0; }
+#legend { list-style: none; padding: .5rem 0 0; margin: .5rem 0 .4rem; border-top: 1px solid var(--line); }
+#legend li { cursor: pointer; margin: .2rem 0; display: flex; gap: .4rem; align-items: baseline; }
+#legend .sw { width: .55rem; height: .55rem; border-radius: 50%; flex: none; }
+details summary { cursor: pointer; color: var(--muted); }
+details p { margin-top: .3rem; }
+#panel[data-corner="bottom-left"] { right: auto; left: .8rem; }
+#panel[data-corner="top-right"] { bottom: auto; top: .8rem; }
