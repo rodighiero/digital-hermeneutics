@@ -1,6 +1,15 @@
 // Draws network.json (built by build.py) as plain SVG: positions are precomputed.
 import './style.css';
-import data from '../network.json';
+import base from '../network.json';
+import k4 from '../network-k4.json';
+import k5 from '../network-k5.json';
+
+// Variants shown by the buttons in the panel.
+const VARIANTS = [
+  { key: 'k4', label: 'k = 4', data: k4 },
+  { key: 'k5', label: 'k = 5', data: k5 },
+  { key: 'base', label: 'k = 3 + fallback', data: base },
+];
 
   const NS = 'http://www.w3.org/2000/svg';
   const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b', '#b0466c', '#6b6b6b'];
@@ -17,7 +26,12 @@ import data from '../network.json';
   const surname = n => n.apa.split(',')[0] + (n.apa.includes('&') ? ' et al.' : '');
   const color = c => (c == null ? NONE : COLORS[c % COLORS.length]);
 
-{
+const legend = document.getElementById('legend');
+
+function render(data) {
+    svg.innerHTML = '';
+    legend.innerHTML = '';
+    info.innerHTML = '<p class="hint">Hover or tap a chapter.</p>';
     const nodes = data.nodes, bySlug = {};
     nodes.forEach((n, i) => { bySlug[n.slug] = i; });
     svg.setAttribute('viewBox', `0 0 ${data.canvas.w} ${data.canvas.h}`);
@@ -66,7 +80,7 @@ import data from '../network.json';
       marks.forEach(m => m.classList.remove('dim'));
       lines.forEach(l => l.classList.remove('on', 'dim'));
     }
-    svg.addEventListener('mouseleave', clear);
+    svg.onmouseleave = clear;
 
   // Float the panel over the emptiest corner of the network (header holds the top-left).
   const W = data.canvas.w, H = data.canvas.h;
@@ -79,7 +93,6 @@ import data from '../network.json';
   }
   document.getElementById('panel').dataset.corner = best;
 
-    const legend = document.getElementById('legend');
     data.clusters.forEach(function (c) {
       const li = document.createElement('li');
       const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = color(c.id);
@@ -92,6 +105,20 @@ import data from '../network.json';
     const P = data.params;
     document.getElementById('params').textContent =
       `${nodes.length} chapters. A link joins two chapters that are among each other's ${P.mutual_k} most similar ` +
-      `(cosine ≥ ${P.strong_sim}); dashed links connect a chapter otherwise left alone to its closest match. ` +
+      `(cosine ≥ ${P.strong_sim})` +
+      (data.links.some(l => l.fb) ? '; dashed links connect a chapter otherwise left alone to its closest match. ' : '; no fallback links. ') +
       `Embeddings: ${P.model}, full text in ${P.chunk}-token chunks.`;
 }
+
+const buttons = document.getElementById('variants');
+VARIANTS.forEach(function (v, i) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = v.label;
+  b.addEventListener('click', function () {
+    buttons.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    render(v.data);
+  });
+  buttons.appendChild(b);
+  if (i === 0) b.click();
+});

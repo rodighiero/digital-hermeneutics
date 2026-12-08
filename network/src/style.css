@@ -36,3 +36,6 @@ details summary { cursor: pointer; color: var(--muted); }
 details p { margin-top: .3rem; }
 #panel[data-corner="bottom-left"] { right: auto; left: .8rem; }
 #panel[data-corner="top-right"] { bottom: auto; top: .8rem; }
+#variants { display: flex; gap: .3rem; margin-bottom: .5rem; flex-wrap: wrap; }
+#variants button { font: inherit; font-size: .75rem; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: .15rem .45rem; cursor: pointer; }
+#variants button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
