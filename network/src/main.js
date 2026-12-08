@@ -30,8 +30,8 @@ import data from '../network.json';
     });
     const marks = nodes.map(function (n, i) {
       const g = el('g', { class: 'node', tabindex: 0 }, gn);
-      el('circle', { cx: n.x, cy: n.y, r: 5 + Math.sqrt(n.words) / 40, fill: color(n.cluster) }, g);
-      const t = el('text', { x: n.x + 8, y: n.y + 4 }, g);
+      el('circle', { cx: n.x, cy: n.y, r: 3 + Math.sqrt(n.words) / 60, fill: color(n.cluster) }, g);
+      const t = el('text', { x: n.x + 6, y: n.y + 3 }, g);
       t.textContent = surname(n);
       const title = el('title', {}, g); title.textContent = n.title;
       g.addEventListener('mouseenter', () => select(i));

@@ -19,8 +19,8 @@ main { position: fixed; inset: 0; }
 .link { stroke: var(--line); stroke-width: 1.2; }
 .link.fb { stroke-dasharray: 3 3; opacity: .6; }
 .link.on { stroke: var(--fg); stroke-width: 2; opacity: 1; }
-.node circle { stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
-.node text { font-size: 11px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.node circle { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
+.node text { font-size: 8px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
 .dim { opacity: .18; }
 #info h2 { font-size: .9rem; margin: 0 0 .2rem; }
 #info .authors { color: var(--muted); margin: 0 0 .4rem; }
