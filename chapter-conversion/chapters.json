@@ -772,5 +772,32 @@
    ],
    "refs": 85
   }
+ },
+ {
+  "src": "Defilippi.docx",
+  "apa": "Defilippi, F., & Romele, A.",
+  "authors": "Fabrizio Defilippi and Alberto Romele",
+  "spec": {
+   "title": 6,
+   "remove": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "h1": [
+    9,
+    16,
+    28,
+    39,
+    62,
+    67,
+    70,
+    72
+   ],
+   "refs": 75
+  }
  }
 ]
