@@ -1,7 +1,7 @@
 """Render network.json as a standalone, self-contained HTML figure (clusters.html).
 
 The positions and clusters are the ones build.py baked; nothing is recomputed. No links are drawn.
-Black and white: each cluster is a pebble drawn as a dotted outline, its keywords below it; the legend gives its terms, size
+Black and white: each cluster is a pebble drawn as a dotted outline, its title below it; the legend gives its title, size
 and mean within-group similarity. Hover gives each chapter's details.
 
     python render.py [--net network.json] [--out clusters.html]
@@ -96,6 +96,12 @@ def main():
 
     net = json.load(open(a.net))
     nodes, clusters = net["nodes"], net["clusters"]
+    # Hand-written chapter keywords and cluster titles (keyed by the cluster's chapters);
+    # a cluster without one falls back to its TF-IDF terms.
+    named = json.load(open(os.path.join(HERE, "public", "labels.json")))
+    titles = {tuple(t["members"]): t["title"] for t in named["titles"]}
+    for c in clusters:
+        c["title"] = titles.get(tuple(sorted(c["slugs"])), ", ".join(c["terms"]))
     baseline = net["params"]["median_sim"]
     w, h = net["canvas"]["w"], net["canvas"]["h"]
     title = {n["slug"]: n for n in nodes}
@@ -110,7 +116,7 @@ def main():
     # badges: the cluster's keywords just below each island
     badges = []
     for c in clusters:
-        text = ", ".join(c["terms"])
+        text = c["title"]
         bx = centre[c["id"]]
         by = bottom[c["id"]] + 14
         half = len(text) * 3.0 + 2
@@ -159,17 +165,20 @@ def main():
     legend = []
     for c in clusters:
         legend.append(
-            f'<li data-c="{c["id"]}" tabindex="0"><span>{esc(", ".join(c["terms"]))}</span>'
+            f'<li data-c="{c["id"]}" tabindex="0"><span class="terms" title="{esc(c["title"])}">{esc(c["title"])}</span>'
             f'<span class="num">{c["cohesion"]:.2f}</span></li>')
 
     data = {"nodes": [{"title": n["title"], "authors": n["authors"], "cluster": n["cluster"],
+                       "keywords": named["keywords"].get(n["slug"], []),
                        "related": [[surname(title[r["slug"]]), r["sim"]] for r in n["related"]]}
                       for n in nodes],
-            "clusters": [{"terms": c["terms"], "cohesion": c["cohesion"]} for c in clusters]}
+            "clusters": [{"title": c["title"], "cohesion": c["cohesion"]} for c in clusters]}
 
     vb = f"{x0:.0f} {y0:.0f} {x1 - x0:.0f} {y1 - y0:.0f}"
     p = net["params"]
-    note = (f"Equal-size groups that maximise textual similarity ({p['model'].split('/')[-1]}). "
+    lo, hi = min(c["size"] for c in clusters), max(c["size"] for c in clusters)
+    sizes = f"{lo}" if lo == hi else f"{lo}–{hi}"
+    note = (f"Groups of {sizes} chapters that maximise textual similarity ({p['model'].split('/')[-1]}). "
             f"Number: mean similarity within the group; book average {baseline:.2f}. "
             f"Dot size: chapter length. Hover for details.")
 
@@ -183,8 +192,10 @@ def main():
 :root {{ color-scheme: light; --bg:#ffffff; --fg:#0b0b0b; --muted:#6b6b6b; --line:#c2c2c2; --grid:#e7e7e7; --ring:#ffffff; }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, sans-serif; }}
-main {{ max-width: 1120px; margin: 0 auto; padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1.5rem; align-items: center; }}
-@media (max-width: 760px) {{ main {{ grid-template-columns: 1fr; }} }}
+main {{ max-width: 1120px; margin: 0 auto; padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: 1fr auto; gap: 1.5rem; align-items: center; }}
+#net {{ grid-row: 1 / span 2; }}
+.note {{ grid-column: 2; align-self: end; }}
+@media (max-width: 760px) {{ main {{ grid-template-columns: 1fr; }} #net, .note {{ grid-row: auto; grid-column: auto; }} }}
 aside {{ font-size: 12px; line-height: 1.4; }}
 h1 {{ font-size: 14px; margin: 0; }}
 .sub {{ color: var(--muted); margin: .1rem 0 .7rem; }}
@@ -200,14 +211,15 @@ svg {{ width: 100%; height: auto; display: block; }}
 svg * {{ transition: opacity .12s; }}
 #legend {{ list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--grid); }}
 #legend li {{ display: flex; justify-content: space-between; gap: .6rem; padding: .28rem .2rem; border-bottom: 1px solid var(--grid); cursor: default; }}
-.num {{ color: var(--muted); font-variant-numeric: tabular-nums; }}
+.terms {{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.num {{ flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }}
 #legend li:hover, #legend li:focus {{ background: color-mix(in srgb, var(--fg) 6%, transparent); outline: none; }}
 .meta {{ color: var(--muted); font-size: 12px; }}
 #tip {{ position: fixed; pointer-events: none; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .55rem .7rem; max-width: 300px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; z-index: 2; }}
 #tip b {{ display: block; margin-bottom: .2rem; }}
 #tip .meta {{ display: block; }}
 #tip ol {{ margin: .3rem 0 0; padding-left: 1.1rem; }}
-.note {{ color: var(--muted); font-size: 11px; margin: .7rem 0 0; }}
+.note {{ color: var(--muted); font-size: 11px; line-height: 1.4; margin: 0; }}
 </style>
 </head>
 <body>
@@ -217,12 +229,12 @@ svg * {{ transition: opacity .12s; }}
 </svg>
 <aside>
 <h1>Digital Hermeneutics Handbook</h1>
-<p class="sub">{len(nodes)} chapters · {len(clusters)} clusters of {clusters[0]["size"]}</p>
+<p class="sub">{len(nodes)} chapters in {len(clusters)} clusters of textual similarity</p>
 <ul id="legend">
 {chr(10).join(legend)}
 </ul>
-<p class="note">{esc(note)}</p>
 </aside>
+<p class="note">{esc(note)}</p>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -243,7 +255,8 @@ function showNode(i, ev) {{
   const n = D.nodes[i], c = D.clusters[n.cluster];
   showCluster(n.cluster);
   tip.innerHTML = `<b>${{esc(n.title)}}</b><span class="meta">${{esc(n.authors)}}</span>` +
-    `<span class="meta">Cluster: ${{esc(c.terms.join(', '))}}</span>` +
+    (n.keywords.length ? `<span class="meta"><i>${{esc(n.keywords.join(' · '))}}</i></span>` : '') +
+    `<span class="meta">Cluster: ${{esc(c.title)}}</span>` +
     `<ol>${{n.related.map(([s, v]) => `<li>${{esc(s)}} <span class="meta" style="display:inline">${{v.toFixed(2)}}</span></li>`).join('')}}</ol>`;
   tip.style.display = 'block';
   const r = ev && ev.clientX != null ? {{x: ev.clientX, y: ev.clientY}} : (() => {{ const b = nodes[i].getBoundingClientRect(); return {{x: b.right, y: b.top}}; }})();

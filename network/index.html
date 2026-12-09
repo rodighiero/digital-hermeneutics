@@ -6,23 +6,23 @@
 <title>Digital Hermeneutics Handbook – chapter network</title>
 </head>
 <body>
-<header>
-  <h1>Digital Hermeneutics Handbook</h1>
-  <p>Chapters linked by textual similarity</p>
+<header class="float">
+  <div>
+    <h1>Digital Hermeneutics Handbook</h1>
+    <p>Groups by textual similarity</p>
+  </div>
+  <div>
+    <div id="groups" role="radiogroup" aria-label="Number of groups"></div>
+  </div>
 </header>
 <main>
   <svg id="net" role="img" aria-label="Network of handbook chapters"></svg>
 
-  <aside id="controls" class="float">
-    <fieldset>
-      <legend>Groups</legend>
-      <label>groups <output id="groups-out"></output><input id="groups" type="range" min="2" max="16" step="1"></label>
-    </fieldset>
-    <p id="stats"></p>
-  </aside>
-
   <aside id="panel" class="float">
     <div id="info"><p class="hint">Hover or tap a chapter.</p></div>
+  </aside>
+
+  <aside id="key" class="float">
     <ul id="legend"></ul>
   </aside>
 </main>

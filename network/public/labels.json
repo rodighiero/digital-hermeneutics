@@ -1,0 +1,439 @@
+{
+ "keywords_model": "Qwen/Qwen2.5-32B-Instruct",
+ "keywords_revision": "5ede1c97bbab6ce5cda5812749b4c0bdf79b18dd",
+ "note": "Keywords: Qwen2.5-32B-Instruct on the full text (label.py), a few edited by hand. Titles: written by hand from the keywords.",
+ "keywords": {
+  "fitzpatrick": [
+   "idiom",
+   "locality",
+   "pharmacology"
+  ],
+  "arango-franco": [
+   "algorithmic mediation",
+   "spiritual entities",
+   "material mediation"
+  ],
+  "taboada-villamarin": [
+   "democratic erosion",
+   "algorithmic mediation",
+   "generative AI"
+  ],
+  "profeta": [
+   "image archives",
+   "AI-integrated visual models",
+   "contextual scale"
+  ],
+  "tron-gianet": [
+   "AI design",
+   "socio-material critique",
+   "participatory justice"
+  ],
+  "corujo": [
+   "archival appraisal",
+   "technical mediation",
+   "rhizomatic memory"
+  ],
+  "hillman": [
+   "anticipatory governance",
+   "sociotechnical imaginaries",
+   "interpretive pre-emption"
+  ],
+  "viader-guerrero": [
+   "technological appropriation",
+   "cultural techniques",
+   "AI tarpitting"
+  ],
+  "possati": [
+   "randonautica",
+   "symptomatic artifact",
+   "projective identification"
+  ],
+  "lombard": [
+   "computational noise",
+   "virtual pandemic",
+   "behavioral trace"
+  ],
+  "gefen": [
+   "close reading",
+   "distant reading",
+   "quantitative analysis"
+  ],
+  "lawrence": [
+   "hysteresis",
+   "XAI methodology",
+   "particulars"
+  ],
+  "nascimento": [
+   "agentic AI",
+   "phronetic deliberation",
+   "reflexive arc"
+  ],
+  "pedretti": [
+   "annotation",
+   "annotation ontology",
+   "scholarly infrastructure"
+  ],
+  "pezzano": [
+   "digital mediation",
+   "second-order abstraction",
+   "multimodal rationality"
+  ],
+  "picca": [
+   "LLMs",
+   "excessive readings",
+   "hermeneutic accountability"
+  ],
+  "iliadis": [
+   "topic modeling",
+   "fusion of horizons",
+   "computational text analysis"
+  ],
+  "de-angelis": [
+   "textomorphoses",
+   "technological mediation",
+   "generative AI"
+  ],
+  "demichelis": [
+   "GenAI",
+   "hermeneutic circle",
+   "algorithmic bias"
+  ],
+  "dondero": [
+   "multimodal generative AI",
+   "distributed perception",
+   "stylistic stereotypes"
+  ],
+  "frischknecht": [
+   "generative data design",
+   "critical visualization",
+   "cultural heritage collections"
+  ],
+  "heinicker": [
+   "data sadism",
+   "unconscious enjoyment",
+   "datafication"
+  ],
+  "feil": [
+   "hyperoccasionality",
+   "algorithmic mediation",
+   "kairos and chronos"
+  ],
+  "jacomy": [
+   "data visualization",
+   "uneasy care",
+   "logic of care"
+  ],
+  "ruckwart": [
+   "software bugs",
+   "distanciation",
+   "bug-feature distinction"
+  ],
+  "volynskaya": [
+   "OAIS",
+   "designated community",
+   "representation information"
+  ],
+  "chateau": [
+   "AI refusal",
+   "process visibility",
+   "epistemic vigilance"
+  ],
+  "ficozzi": [
+   "AI controversy",
+   "deflationary stance",
+   "controversy mapping"
+  ],
+  "keszeg": [
+   "data-in-the-making",
+   "distanciation",
+   "artists' images"
+  ],
+  "malmstedt": [
+   "children's television",
+   "cross-modal coordination",
+   "computational visualization"
+  ],
+  "rossini": [
+   "digital identity systems",
+   "bidirectional circuits",
+   "public interest technology"
+  ],
+  "beim": [
+   "architectural archives",
+   "human–AI co-creation",
+   "anamnesis"
+  ],
+  "defilippi": [
+   "memes",
+   "sociotechnical narratives",
+   "vernacular criticism"
+  ]
+ },
+ "titles": [
+  {
+   "members": [
+    "de-angelis",
+    "fitzpatrick",
+    "gefen",
+    "pedretti",
+    "pezzano"
+   ],
+   "title": "Reading, writing and annotating texts"
+  },
+  {
+   "members": [
+    "demichelis",
+    "ficozzi",
+    "lawrence",
+    "tron-gianet"
+   ],
+   "title": "Making sense of AI"
+  },
+  {
+   "members": [
+    "beim",
+    "corujo",
+    "profeta",
+    "volynskaya"
+   ],
+   "title": "Archives, preservation and memory"
+  },
+  {
+   "members": [
+    "frischknecht",
+    "heinicker",
+    "jacomy",
+    "keszeg"
+   ],
+   "title": "Data, visualization and desire"
+  },
+  {
+   "members": [
+    "hillman",
+    "iliadis",
+    "picca",
+    "rossini"
+   ],
+   "title": "Governance, identity and machine reading"
+  },
+  {
+   "members": [
+    "lombard",
+    "nascimento",
+    "ruckwart",
+    "viader-guerrero"
+   ],
+   "title": "Failure, appropriation and selfhood"
+  },
+  {
+   "members": [
+    "chateau",
+    "defilippi",
+    "dondero",
+    "malmstedt"
+   ],
+   "title": "Style, memes and AI refusal"
+  },
+  {
+   "members": [
+    "arango-franco",
+    "feil",
+    "possati",
+    "taboada-villamarin"
+   ],
+   "title": "Spirits, magic and democratic erosion"
+  },
+  {
+   "members": [
+    "chateau",
+    "defilippi",
+    "dondero"
+   ],
+   "title": "Memes, refusal and generative style"
+  },
+  {
+   "members": [
+    "de-angelis",
+    "gefen",
+    "iliadis",
+    "pedretti"
+   ],
+   "title": "Close, distant and annotated reading"
+  },
+  {
+   "members": [
+    "fitzpatrick",
+    "hillman",
+    "pezzano",
+    "picca"
+   ],
+   "title": "Idiom, anticipation and the reader"
+  },
+  {
+   "members": [
+    "nascimento",
+    "rossini",
+    "ruckwart",
+    "viader-guerrero"
+   ],
+   "title": "Identity, dissent and failure"
+  },
+  {
+   "members": [
+    "arango-franco",
+    "feil",
+    "possati"
+   ],
+   "title": "Spirits, magic and occasions"
+  },
+  {
+   "members": [
+    "lombard",
+    "malmstedt",
+    "taboada-villamarin"
+   ],
+   "title": "Noise, television and democracy"
+  },
+  {
+   "members": [
+    "de-angelis",
+    "fitzpatrick",
+    "pezzano"
+   ],
+   "title": "Textomorphoses, idiom and new media"
+  },
+  {
+   "members": [
+    "gefen",
+    "iliadis",
+    "pedretti"
+   ],
+   "title": "Distant reading, topic models and annotation"
+  },
+  {
+   "members": [
+    "nascimento",
+    "ruckwart",
+    "viader-guerrero"
+   ],
+   "title": "Appropriation, bugs and phronesis"
+  },
+  {
+   "members": [
+    "hillman",
+    "picca",
+    "rossini"
+   ],
+   "title": "Anticipation, identity and governance"
+  },
+  {
+   "members": [
+    "demichelis",
+    "lawrence",
+    "tron-gianet"
+   ],
+   "title": "Explaining and framing AI"
+  },
+  {
+   "members": [
+    "beim",
+    "corujo",
+    "volynskaya"
+   ],
+   "title": "Appraisal, preservation and archival memory"
+  },
+  {
+   "members": [
+    "chateau",
+    "defilippi",
+    "ficozzi"
+   ],
+   "title": "AI refusal, memes and controversy"
+  },
+  {
+   "members": [
+    "frischknecht",
+    "heinicker",
+    "jacomy"
+   ],
+   "title": "Visualization, care and data desire"
+  },
+  {
+   "members": [
+    "nascimento",
+    "taboada-villamarin",
+    "viader-guerrero"
+   ],
+   "title": "Democracy, dissent and deliberation"
+  },
+  {
+   "members": [
+    "keszeg",
+    "lombard",
+    "ruckwart"
+   ],
+   "title": "Noise, bugs and distanciation"
+  },
+  {
+   "members": [
+    "dondero",
+    "malmstedt",
+    "profeta"
+   ],
+   "title": "Visual style and cross-modal media"
+  },
+  {
+   "members": [
+    "de-angelis",
+    "gefen",
+    "pedretti"
+   ],
+   "title": "Reading, annotation and textomorphoses"
+  },
+  {
+   "members": [
+    "demichelis",
+    "fitzpatrick",
+    "iliadis"
+   ],
+   "title": "Topic models, GenAI and idiom"
+  },
+  {
+   "members": [
+    "ficozzi",
+    "lawrence",
+    "tron-gianet"
+   ],
+   "title": "AI controversy and design"
+  },
+  {
+   "members": [
+    "nascimento",
+    "pezzano",
+    "viader-guerrero"
+   ],
+   "title": "Appropriation, abstraction and phronesis"
+  },
+  {
+   "members": [
+    "feil",
+    "possati"
+   ],
+   "title": "Magic, randomness and occasions"
+  },
+  {
+   "members": [
+    "arango-franco",
+    "taboada-villamarin"
+   ],
+   "title": "Algorithmic spirits and democratic erosion"
+  },
+  {
+   "members": [
+    "malmstedt",
+    "profeta"
+   ],
+   "title": "Image archives and children's television"
+  }
+ ]
+}
