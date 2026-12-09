@@ -5,13 +5,9 @@
  },
  "params": {
   "node_radius": 3,
-  "mutual_k": 3,
-  "strong_sim": 0.711,
-  "fallback_sim": 0.62,
   "rule": "balanced",
   "groups": 8,
   "vectors": "chunked",
-  "clusters": "balanced",
   "model": "Alibaba-NLP/gte-base-en-v1.5",
   "chunk": 512
  },
@@ -22,8 +18,8 @@
    "authors": "Noel Fitzpatrick",
    "apa": "Fitzpatrick, N.",
    "words": 7061,
-   "x": 371.05,
-   "y": 86.58,
+   "x": 303.5,
+   "y": 453.3,
    "cluster": 0,
    "related": [
     {
@@ -46,8 +42,8 @@
    "authors": "Sara Arango Franco",
    "apa": "Arango Franco, S.",
    "words": 5140,
-   "x": 524,
-   "y": 199.36,
+   "x": 101.19,
+   "y": 301.82,
    "cluster": 7,
    "related": [
     {
@@ -70,8 +66,8 @@
    "authors": "Alba Taboada-Villamarín",
    "apa": "Taboada-Villamarín, A.",
    "words": 5885,
-   "x": 480.19,
-   "y": 161.59,
+   "x": 132.7,
+   "y": 262.62,
    "cluster": 7,
    "related": [
     {
@@ -94,8 +90,8 @@
    "authors": "Giovanni Profeta",
    "apa": "Profeta, G.",
    "words": 4118,
-   "x": 291.45,
-   "y": 256.34,
+   "x": 202.11,
+   "y": 144.52,
    "cluster": 2,
    "related": [
     {
@@ -118,8 +114,8 @@
    "authors": "Eric Tron Gianet and Maria Luce Lupetti",
    "apa": "Tron Gianet, E., & Lupetti, M. L.",
    "words": 4246,
-   "x": 305.15,
-   "y": 457.27,
+   "x": 312.08,
+   "y": 259.75,
    "cluster": 1,
    "related": [
     {
@@ -142,8 +138,8 @@
    "authors": "Luís Corujo, Jorge Revez, Carlos Guardado da Silva and Diogo Proença",
    "apa": "Corujo, L., Revez, J., Guardado da Silva, C., & Proença, D.",
    "words": 5838,
-   "x": 319.69,
-   "y": 300.45,
+   "x": 151.74,
+   "y": 148.38,
    "cluster": 2,
    "related": [
     {
@@ -166,8 +162,8 @@
    "authors": "Velislava Hillman",
    "apa": "Hillman, V.",
    "words": 6309,
-   "x": 178.02,
-   "y": 444.46,
+   "x": 505.87,
+   "y": 403.78,
    "cluster": 4,
    "related": [
     {
@@ -190,8 +186,8 @@
    "authors": "Jordi Viader Guerrero and Olya Kudina",
    "apa": "Viader Guerrero, J., & Kudina, O.",
    "words": 7553,
-   "x": 67.25,
-   "y": 237.76,
+   "x": 475.97,
+   "y": 231.3,
    "cluster": 5,
    "related": [
     {
@@ -214,8 +210,8 @@
    "authors": "Luca Possati",
    "apa": "Possati, L.",
    "words": 6708,
-   "x": 443.03,
-   "y": 216.67,
+   "x": 70.61,
+   "y": 239.44,
    "cluster": 7,
    "related": [
     {
@@ -238,8 +234,8 @@
    "authors": "Jessica Lombard",
    "apa": "Lombard, J.",
    "words": 6237,
-   "x": 40,
-   "y": 284.79,
+   "x": 477.59,
+   "y": 156.74,
    "cluster": 5,
    "related": [
     {
@@ -262,8 +258,8 @@
    "authors": "Alexandre Gefen",
    "apa": "Gefen, A.",
    "words": 5655,
-   "x": 342.09,
-   "y": 43.97,
+   "x": 353.4,
+   "y": 447.1,
    "cluster": 0,
    "related": [
     {
@@ -286,8 +282,8 @@
    "authors": "Pauldin Lawrence and Maurizio Ferraris",
    "apa": "Lawrence, P., & Ferraris, M.",
    "words": 5309,
-   "x": 341.87,
-   "y": 520.03,
+   "x": 262.48,
+   "y": 268.13,
    "cluster": 1,
    "related": [
     {
@@ -310,8 +306,8 @@
    "authors": "Fernando Nascimento",
    "apa": "Nascimento, F.",
    "words": 5622,
-   "x": 120.98,
-   "y": 258.57,
+   "x": 435.84,
+   "y": 200.97,
    "cluster": 5,
    "related": [
     {
@@ -334,8 +330,8 @@
    "authors": "Carlo Teo Pedretti",
    "apa": "Pedretti, C. T.",
    "words": 5773,
-   "x": 353.64,
-   "y": 135.07,
+   "x": 285.04,
+   "y": 500.09,
    "cluster": 0,
    "related": [
     {
@@ -358,8 +354,8 @@
    "authors": "Giacomo Pezzano",
    "apa": "Pezzano, G.",
    "words": 5047,
-   "x": 302.49,
-   "y": 76.92,
+   "x": 329.3,
+   "y": 524,
    "cluster": 0,
    "related": [
     {
@@ -382,8 +378,8 @@
    "authors": "Davide Picca and Riccardo Fedriga",
    "apa": "Picca, D., & Fedriga, R.",
    "words": 5464,
-   "x": 146.3,
-   "y": 403.87,
+   "x": 513.36,
+   "y": 352.38,
    "cluster": 4,
    "related": [
     {
@@ -406,8 +402,8 @@
    "authors": "Andrew Iliadis and Amaka Peace Onebunne",
    "apa": "Iliadis, A., & Onebunne, A. P.",
    "words": 7774,
-   "x": 135.54,
-   "y": 478.71,
+   "x": 455.78,
+   "y": 392.97,
    "cluster": 4,
    "related": [
     {
@@ -430,8 +426,8 @@
    "authors": "Rossana De Angelis",
    "apa": "De Angelis, R.",
    "words": 4469,
-   "x": 302.55,
-   "y": 128.46,
+   "x": 370.09,
+   "y": 494.56,
    "cluster": 0,
    "related": [
     {
@@ -454,8 +450,8 @@
    "authors": "Rémy Demichelis",
    "apa": "Demichelis, R.",
    "words": 6981,
-   "x": 355.02,
-   "y": 470.21,
+   "x": 274.1,
+   "y": 317.07,
    "cluster": 1,
    "related": [
     {
@@ -478,8 +474,8 @@
    "authors": "Maria Giulia Dondero, Jeanne Marlot and Flavia Politi",
    "apa": "Dondero, M. G., Marlot, J., & Politi, F.",
    "words": 8909,
-   "x": 499.44,
-   "y": 367.05,
+   "x": 309.64,
+   "y": 91.09,
    "cluster": 6,
    "related": [
     {
@@ -502,8 +498,8 @@
    "authors": "Max Frischknecht",
    "apa": "Frischknecht, M.",
    "words": 5398,
-   "x": 119.3,
-   "y": 123.82,
+   "x": 112.37,
+   "y": 426.87,
    "cluster": 3,
    "related": [
     {
@@ -526,8 +522,8 @@
    "authors": "Paul Heinicker",
    "apa": "Heinicker, P.",
    "words": 6169,
-   "x": 177.48,
-   "y": 87.02,
+   "x": 178.83,
+   "y": 445.1,
    "cluster": 3,
    "related": [
     {
@@ -550,8 +546,8 @@
    "authors": "Sebastian Feil",
    "apa": "Feil, S.",
    "words": 5964,
-   "x": 489.84,
-   "y": 238.2,
+   "x": 50.64,
+   "y": 287.92,
    "cluster": 7,
    "related": [
     {
@@ -574,8 +570,8 @@
    "authors": "Mathieu Jacomy and Laura Kocksch",
    "apa": "Jacomy, M., & Kocksch, L.",
    "words": 5041,
-   "x": 171.12,
-   "y": 143.21,
+   "x": 162.61,
+   "y": 397.49,
    "cluster": 3,
    "related": [
     {
@@ -598,8 +594,8 @@
    "authors": "Till Rückwart",
    "apa": "Rückwart, T.",
    "words": 4690,
-   "x": 90.27,
-   "y": 299.94,
+   "x": 510.79,
+   "y": 194.99,
    "cluster": 5,
    "related": [
     {
@@ -622,8 +618,8 @@
    "authors": "Alina Volynskaya",
    "apa": "Volynskaya, A.",
    "words": 4692,
-   "x": 275.46,
-   "y": 326.88,
+   "x": 135.42,
+   "y": 100.23,
    "cluster": 2,
    "related": [
     {
@@ -646,8 +642,8 @@
    "authors": "Lucie Chateau and Inge van de Ven",
    "apa": "Chateau, L., & van de Ven, I.",
    "words": 5736,
-   "x": 445.44,
-   "y": 344.86,
+   "x": 371.66,
+   "y": 83.97,
    "cluster": 6,
    "related": [
     {
@@ -670,8 +666,8 @@
    "authors": "Matilde Ficozzi",
    "apa": "Ficozzi, M.",
    "words": 5147,
-   "x": 291.05,
-   "y": 506.84,
+   "x": 323.82,
+   "y": 308.66,
    "cluster": 1,
    "related": [
     {
@@ -694,8 +690,8 @@
    "authors": "Anna Keszeg, Mary Karyda and Damla Çay",
    "apa": "Keszeg, A., Karyda, M., & Çay, D.",
    "words": 5542,
-   "x": 127.89,
-   "y": 73.02,
+   "x": 136.32,
+   "y": 472,
    "cluster": 3,
    "related": [
     {
@@ -718,8 +714,8 @@
    "authors": "Johan Malmstedt",
    "apa": "Malmstedt, J.",
    "words": 4795,
-   "x": 494.11,
-   "y": 422.88,
+   "x": 329.47,
+   "y": 40,
    "cluster": 6,
    "related": [
     {
@@ -742,8 +738,8 @@
    "authors": "Carolina A. Rossini and Yasodara Cordova",
    "apa": "Rossini, C. A., & Cordova, Y.",
    "words": 5705,
-   "x": 101.1,
-   "y": 434.61,
+   "x": 458.75,
+   "y": 342.76,
    "cluster": 4,
    "related": [
     {
@@ -766,8 +762,8 @@
    "authors": "Nikola Beim and Kristina G. Rypakova",
    "apa": "Beim, N., & Rypakova, K. G.",
    "words": 5377,
-   "x": 247.67,
-   "y": 283.5,
+   "x": 185.26,
+   "y": 93.42,
    "cluster": 2,
    "related": [
     {
@@ -790,8 +786,8 @@
    "authors": "Fabrizio Defilippi and Alberto Romele",
    "apa": "Defilippi, F., & Romele, A.",
    "words": 5661,
-   "x": 438.25,
-   "y": 395.87,
+   "x": 343.45,
+   "y": 128.34,
    "cluster": 6,
    "related": [
     {

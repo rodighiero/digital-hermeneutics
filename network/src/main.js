@@ -1,16 +1,13 @@
-// Parameter playground: links, groups and layout are recomputed live in the browser
+// Playground: balanced groups, their links and the layout are recomputed live in the browser
 // from the chapters' similarity matrix (public/sims/, built by export_sims.py).
 import './style.css';
 import * as d3 from 'd3-force';
-import { computeNetwork, buildLinks, components, linkageGroups, cohesion } from './engine.js';
+import { computeNetwork, cohesion } from './engine.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b', '#b0466c', '#7d7d55',
                 '#5a7fb0', '#a8653a', '#6a9a5c', '#9a6fb5'];
-const NONE = '#9a9a9f';
-const K_MAX = 8, S_MIN = 0.55, S_MAX = 0.85, S_STEP = 0.01;
-const METRICS = [['unlinked', 'chapters without links'], ['groups', 'groups'], ['largest', 'largest group'], ['links', 'links']];
-const DEFAULTS = { k: 3, s: 0.711, fbon: 1, fb: 0.62, rule: 'balanced', groups: 8, min: 3, max: 3, cs: 0.70, metric: 'unlinked' };
+const DEFAULTS = { groups: 8 };
 
 const $ = id => document.getElementById(id);
 const svg = $('net'), info = $('info'), legend = $('legend');
@@ -24,13 +21,12 @@ function el(tag, attrs, parent) {
   return e;
 }
 const surname = n => n.apa.split(',')[0] + (n.apa.includes('&') ? ' et al.' : '');
-const color = c => (c == null ? NONE : COLORS[c % COLORS.length]);
-const fmt = v => (+v).toFixed(3).replace(/0$/, '');
+const color = c => COLORS[c % COLORS.length];
 
 // ── state <-> URL hash ──
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  for (const k in DEFAULTS) if (h.has(k)) state[k] = typeof DEFAULTS[k] === 'number' ? +h.get(k) : h.get(k);
+  for (const k in DEFAULTS) if (h.has(k)) state[k] = +h.get(k);
 }
 function writeHash() {
   const h = new URLSearchParams();
@@ -38,14 +34,7 @@ function writeHash() {
   history.replaceState(null, '', '#' + h.toString());
 }
 
-// ── groups for the current parameters ──
-function groupsFor(links) {
-  const n = sim.length;
-  const g = state.rule === 'linkage'
-    ? linkageGroups(sim, state.max, state.cs)
-    : components(n, links.filter(l => !l.fb));
-  return g.filter(x => x.length >= state.min);
-}
+// ── group labels ──
 function labelFor(group) {
   const count = new Map();
   group.forEach(i => chapters[i].keywords.forEach((w, r) => {
@@ -56,42 +45,6 @@ function labelFor(group) {
     .sort((a, b) => b[1].n - a[1].n || a[1].rank - b[1].rank).slice(0, 3).map(([w]) => w);
 }
 
-// ── matrix of k × strong ──
-function metricFor(k, s) {
-  const links = buildLinks(sim, k, s, state.fbon ? state.fb : 2);
-  const n = sim.length;
-  if (state.metric === 'links') return links.length;
-  if (state.metric === 'unlinked') {
-    const deg = new Array(n).fill(0);
-    links.forEach(l => { deg[l.source]++; deg[l.target]++; });
-    return deg.filter(d => d === 0).length;
-  }
-  const comps = components(n, links.filter(l => !l.fb)).filter(g => g.length >= state.min);
-  if (state.metric === 'groups') return comps.length;
-  return comps.length ? comps[0].length : 0;
-}
-function drawMatrix() {
-  const m = $('matrix');
-  m.innerHTML = '';
-  const cols = Math.round((S_MAX - S_MIN) / S_STEP) + 1;
-  m.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  const vals = [];
-  for (let k = 1; k <= K_MAX; k++)
-    for (let c = 0; c < cols; c++) vals.push([k, +(S_MIN + c * S_STEP).toFixed(2), 0]);
-  vals.forEach(v => { v[2] = metricFor(v[0], v[1]); });
-  const hi = Math.max(1, ...vals.map(v => v[2]));
-  const curCol = Math.round((state.s - S_MIN) / S_STEP);
-  vals.forEach(([k, s, val]) => {
-    const d = document.createElement('button');
-    d.type = 'button';
-    d.className = 'cell' + (k === state.k && Math.round((s - S_MIN) / S_STEP) === curCol ? ' cur' : '');
-    d.style.setProperty('--a', (0.08 + 0.92 * val / hi).toFixed(3));
-    d.title = `k = ${k}, strong ≥ ${s.toFixed(2)}: ${val} ${METRICS.find(x => x[0] === state.metric)[1]}`;
-    d.addEventListener('click', () => { state.k = k; state.s = s; sync(); update(); });
-    m.appendChild(d);
-  });
-}
-
 // ── network ──
 let raf = 0;
 function update() {
@@ -100,20 +53,14 @@ function update() {
 }
 function render() {
   writeHash();
-  const balanced = state.rule === 'balanced';
-  if (!balanced) drawMatrix();
   const n = sim.length;
-  // Balanced: the engine forms the groups and derives the links from them.
-  let groups = balanced ? [] : groupsFor(buildLinks(sim, state.k, state.s, state.fbon ? state.fb : 2));
+  // The engine forms the groups and derives the links from them.
   const t0 = performance.now();
   const out = computeNetwork({
-    nodes: chapters.map(c => ({ slug: c.slug })), similarity: sim,
-    params: balanced ? { rule: 'balanced', groups: state.groups }
-      : { mutual_k: state.k, strong_sim: state.s, fallback_sim: state.fbon ? state.fb : 2 },
-    groups: state.rule === 'linkage' ? groups : [],
+    nodes: chapters.map(c => ({ slug: c.slug })), similarity: sim, params: { groups: state.groups },
   }, d3, { seed: 7 });
   const ms = performance.now() - t0;
-  if (balanced) groups = out.groups.map(g => g.members);
+  const groups = out.groups.map(g => g.members);
   const coh = groups.map(g => cohesion(sim, g));
   const cluster = new Array(n).fill(null);
   groups.forEach((g, ci) => g.forEach(i => { cluster[i] = ci; }));
@@ -126,7 +73,7 @@ function render() {
   const lines = out.links.map(l => {
     adj[l.source].add(l.target); adj[l.target].add(l.source);
     const a = nodes[l.source], b = nodes[l.target];
-    return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'link' + (l.fb ? ' fb' : '') + (l.bridge ? ' bridge' : '') }, gl);
+    return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'link' + (l.bridge ? ' bridge' : '') }, gl);
   });
   const marks = nodes.map((nd, i) => {
     const g = el('g', { class: 'node', tabindex: 0 }, gn);
@@ -172,40 +119,16 @@ function render() {
     li.addEventListener('mouseleave', clear);
     legend.appendChild(li);
   });
-  const deg = new Array(n).fill(0);
-  out.links.forEach(l => { deg[l.source]++; deg[l.target]++; });
-  const fbn = out.links.filter(l => l.fb).length, brn = out.links.filter(l => l.bridge).length;
-  const mean = coh.length ? coh.reduce((a, b) => a + b, 0) / coh.length : 0;
-  $('stats').textContent = (balanced ? `${out.links.length} links (${brn} between groups)`
-    : `${out.links.length} links (${fbn} fallback) · ${deg.filter(d => !d).length} without links`) +
-    ` · ${groups.length} groups` + (coh.length ? `, mean sim ${mean.toFixed(2)} (min ${Math.min(...coh).toFixed(2)})` : '') +
-    ` · layout ${Math.round(ms)} ms`;
+  const brn = out.links.filter(l => l.bridge).length;
+  const mean = coh.reduce((a, b) => a + b, 0) / coh.length;
+  $('stats').textContent = `${out.links.length} links (${brn} between groups) · ${groups.length} groups, ` +
+    `mean sim ${mean.toFixed(2)} (min ${Math.min(...coh).toFixed(2)}) · layout ${Math.round(ms)} ms`;
 }
 
 // ── controls ──
 function sync() {
-  $('rule').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.rule));
-  for (const [id, key] of [['k', 'k'], ['s', 's'], ['fb', 'fb'], ['min', 'min'], ['max', 'max'], ['cs', 'cs'], ['groups', 'groups']]) {
-    $(id).value = state[key];
-    $(id + '-out').textContent = ['k', 'min', 'max', 'groups'].includes(id) ? state[key] : fmt(state[key]);
-  }
-  $('fb-on').checked = !!state.fbon;
-  $('fb').disabled = !state.fbon;
-  $('linkage-opts').hidden = state.rule !== 'linkage';
-  const balanced = state.rule === 'balanced';
-  $('balanced-opts').hidden = !balanced;
-  $('min-label').hidden = balanced;
-  $('links-box').hidden = balanced;
-  $('matrix-box').hidden = balanced;
-  $('metric').value = state.metric;
-}
-function segmented(id, options, key, onChange) {
-  options.forEach(([v, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.dataset.v = v; b.textContent = label;
-    b.addEventListener('click', () => { state[key] = v; sync(); onChange(); });
-    $(id).appendChild(b);
-  });
+  $('groups').value = state.groups;
+  $('groups-out').textContent = state.groups;
 }
 async function init() {
   // Embedding: gte-base-en-v1.5, full text in 512-token chunks (see embed.py).
@@ -214,12 +137,7 @@ async function init() {
     fetch('sims/gte-base-en-v1-5-512.json').then(r => r.json()),
   ]);
   readHash();
-  segmented('rule', [['balanced', 'balanced'], ['components', 'linked'], ['linkage', 'similar']], 'rule', update);
-  METRICS.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; $('metric').appendChild(o); });
-  $('metric').addEventListener('change', e => { state.metric = e.target.value; update(); });
-  $('fb-on').addEventListener('change', e => { state.fbon = e.target.checked ? 1 : 0; sync(); update(); });
-  for (const id of ['k', 's', 'fb', 'min', 'max', 'cs', 'groups'])
-    $(id).addEventListener('input', e => { state[id] = +e.target.value; sync(); update(); });
+  $('groups').addEventListener('input', e => { state.groups = +e.target.value; sync(); update(); });
   sync();
   update();
 }

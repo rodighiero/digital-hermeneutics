@@ -18,7 +18,7 @@ main { position: fixed; inset: 0; }
 #controls { top: .8rem; right: .8rem; width: 17rem; max-height: calc(100vh - 1.6rem); }
 #panel { left: .8rem; bottom: .8rem; width: min(15rem, 40vw); max-height: 45vh; }
 .link { stroke: var(--line); stroke-width: 1.2; }
-.link.fb, .link.bridge { stroke-dasharray: 3 3; opacity: .6; }
+.link.bridge { stroke-dasharray: 3 3; opacity: .6; }
 .link.on { stroke: var(--fg); stroke-width: 2; opacity: 1; }
 .node circle { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
 .node text { font-size: 8px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
@@ -38,17 +38,7 @@ fieldset { border: 0; border-top: 1px solid var(--line); margin: 0 0 .4rem; padd
 fieldset:first-child { border-top: 0; padding-top: 0; }
 fieldset > legend { color: var(--muted); padding: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
 label { display: block; margin: .15rem 0; }
-label input[type=range], #fb { display: block; width: 100%; margin: .1rem 0 .2rem; accent-color: var(--fg); }
-label.row { display: flex; align-items: center; gap: .3rem; }
+label input[type=range] { display: block; width: 100%; margin: .1rem 0 .2rem; accent-color: var(--fg); }
 output { font-variant-numeric: tabular-nums; }
-select { font: inherit; font-size: .76rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
-fieldset > legend select { margin-left: .3rem; text-transform: none; letter-spacing: 0; }
-.seg { display: flex; gap: .25rem; flex-wrap: wrap; margin: .3rem 0; }
-.seg button { font: inherit; font-size: .72rem; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: .1rem .4rem; cursor: pointer; }
-.seg button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-#matrix { display: grid; gap: 1px; margin-top: .3rem; }
-#matrix .cell { aspect-ratio: 1; border: 0; padding: 0; cursor: pointer; background: color-mix(in srgb, var(--fg) calc(var(--a) * 100%), transparent); }
-#matrix .cell:hover { outline: 1px solid var(--muted); }
-#matrix .cell.cur { outline: 2px solid #c4572d; outline-offset: 0; z-index: 1; }
-.axis, #stats { color: var(--muted); font-size: .7rem; margin: .25rem 0 0; }
+#stats { color: var(--muted); font-size: .7rem; margin: .25rem 0 0; }
 [hidden] { display: none !important; }

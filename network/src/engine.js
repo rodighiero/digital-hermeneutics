@@ -5,8 +5,8 @@
  *
  * Precompute the home network view's force-directed layout.
  *
- * Reads {nodes, similarity, translations} as JSON on stdin and writes
- * {clearance, canvas, params, positions, links{source,target,fb?}} as JSON on stdout, running the
+ * Reads {nodes, similarity, params} as JSON on stdin and writes
+ * {clearance, canvas, params, groups, positions, links{source,target,bridge?}} as JSON on stdout, running the
  * d3-force simulation offline so the home page can draw the graph already
  * settled. Nodes start from a random scatter, so every run produces a fresh
  * arrangement (re-run to reroll); the settled cloud is then normalized to fit
@@ -22,11 +22,8 @@
  * it exits 1 on a TypeError rather than producing a layout.
  *
  * The layout constants below are the single source of truth for the graph
- * geometry. _layouts/home.html only fit-scales these positions into the live
- * stage and draws the baked links; it no longer owns any layout math. The four
- * constants the page still needs — the marker radius it draws, and the k and
- * two thresholds its legend quotes — travel to it in the output's `params`,
- * so there is nothing left to keep in sync by hand.
+ * geometry. The pages only fit-scale these positions and draw the baked links;
+ * the marker radius and the group count travel to them in the output's `params`.
  */
 
 // d3 is a build-time dependency only — this script is the last thing that uses it,
@@ -116,26 +113,6 @@ const COMPONENT_SPREAD_PASSES = 300;
 // circle is r = 12): without this floor, a spread could push one onto another.
 const SINGLE_SPREAD = 32;
 const CHARGE_STRENGTH = -280;
-let STRONG_SIM = 0.65;
-// Mutual k-nearest-neighbor: an English node pair is linked only when each
-// ranks the other within its top MUTUAL_K most-similar English neighbors (and
-// the similarity clears STRONG_SIM). This makes every similarity edge
-// reciprocal — no one-sided "nearest neighbor" links — and lets a node carry
-// more than one edge, so genuine clusters form. A handful of nodes with no
-// reciprocated neighbor are left unconnected by design.
-let MUTUAL_K = 2;
-// Nearest-neighbor fallback: an English node that the mutual-kNN rule leaves
-// with no edge at all (and that is not tied to a translation) is given a single
-// edge to its most-similar English neighbor, but only if that similarity
-// clears FALLBACK_SIM — so a publication similar to nothing stays honestly
-// isolated rather than collecting a spurious link. These rescue edges are
-// one-directional and weaker than the reciprocal backbone, so they are flagged
-// (`fb`) and drawn at reduced opacity by the page. Kept below STRONG_SIM so the
-// fallback forms a distinct weaker tier (a rescue link just above FALLBACK_SIM
-// is faint, while the reciprocal backbone clears the higher STRONG_SIM), not a
-// back door into the backbone: it relaxes both mutuality and the floor, but
-// only for a node that would otherwise be isolated.
-let FALLBACK_SIM = 0.60;
 // Pull toward the component anchor (see ANCHOR). Strong enough to keep the
 // unconnected nodes in the picture — under 'center' anchoring there is nothing
 // else holding them — and weak enough that a link can still win locally and
@@ -156,9 +133,8 @@ const BRIDGE_DIST = COMPONENT_GAP + 20;
 const BRIDGE_STRENGTH = 0.05;
 // Component-anchoring strategy: 'center' (all nodes share one gravity well) or
 // 'ring' (largest component centred, others pinned around it on a perimeter
-// ring). The mutual-kNN graph is many small components with no dominant hub, so
-// 'ring' scatters the singletons into a perimeter halo — 'center' lets clusters
-// settle as islands with unconnected nodes filling the gaps.
+// ring). The groups are islands of similar size with no dominant hub, so 'center'
+// lets them settle side by side in one well.
 const ANCHOR = 'center';
 
 // Canonical stage the layout is baked into — a square two grid columns wide,
@@ -194,123 +170,46 @@ function mulberry32(a) {
 }
 
 /**
- * Lay out a network. `data` = {nodes, similarity, params?, groups?, translations?};
+ * Lay out a network. `data` = {nodes, similarity, params?} with params.groups (default 8)
+ * and params.group_seed (default 1);
  * `d3lib` provides forceSimulation & co.; `opts.seed` makes the run repeatable.
  * Returns {clearance, crossings, attempts, canvas, params, positions, links}.
  */
 export function computeNetwork(data, d3lib, opts = {}) {
   d3 = d3lib;
   random = opts.seed == null ? Math.random : mulberry32(opts.seed);
-  // Overrides from build.py (chapters of one book sit closer together than separate papers).
-  const P = data.params || {};
-  if (P.strong_sim != null) STRONG_SIM = P.strong_sim;
-  if (P.fallback_sim != null) FALLBACK_SIM = P.fallback_sim;
-  if (P.mutual_k != null) MUTUAL_K = P.mutual_k;
   // Balanced rule: the groups come first (equal sizes, see balancedGroups) and the
-  // links are derived from them (see linksFromGroups) instead of the mutual-kNN rule.
-  const balanced = P.rule === 'balanced'
-    ? balancedGroups(data.similarity, P.groups || 8, P.group_seed == null ? 1 : P.group_seed)
-    : null;
+  // links are derived from them (see linksFromGroups).
+  const P = data.params || {};
+  const balanced = balancedGroups(data.similarity, P.groups || 8, P.group_seed == null ? 1 : P.group_seed);
   const pubs = data.nodes;
   const sim = data.similarity;
   const N = pubs.length;
 
-  // Translations: index → original index. They lay out as regular nodes but
-  // their sole edge is a forced 1.00 link to their original, and they are never
-  // a similarity-link candidate for anyone else (so an original links to its
-  // strongest distinct neighbor, not to its own translation).
-  const isTrans = new Array(N).fill(false);
-  const transOf = new Array(N).fill(-1);
-  if (data.translations) {
-    Object.keys(data.translations).forEach(function (k) {
-      const t = +k;
-      isTrans[t] = true;
-      transOf[t] = data.translations[k];
-    });
-  }
-
-  // ── buildLinks: the core network uses mutual k-nearest-neighbor edges over
-  // all original works (English + non-English originals, which share one
-  // embedding space). For each original we rank the other originals by
-  // similarity; a pair (i, j) is linked only when j is within i's top MUTUAL_K
-  // AND i is within j's top MUTUAL_K, and sim clears STRONG_SIM. This keeps
-  // every similarity edge reciprocal and lets a node carry several edges, so
-  // real clusters emerge. A node whose top picks never reciprocate would stay
-  // unconnected, so a nearest-neighbor fallback (see below) then gives each
-  // such node one weaker edge to its strongest match above FALLBACK_SIM —
-  // unless it is similar to nothing, in which case it stays isolated by design.
-  // Translations do not take part in this similarity search: each gets a forced
-  // 1.00 link to its original instead (a cross-language edge is otherwise drawn
-  // just like a native one). ──
   const seen = new Set();
   const links = [];
-  // `flag`: 'fb' marks a nearest-neighbor fallback edge, 'bridge' a link between
-  // two balanced groups; both are drawn fainter.
-  function add(i, j, v, flag) {
+  // `bridge` marks a link between two groups; it is drawn fainter.
+  function add(i, j, v, bridge) {
     const key = i < j ? i + ':' + j : j + ':' + i;
     if (seen.has(key)) return;
     seen.add(key);
     const link = { source: i, target: j, value: v };
-    if (flag) link[flag] = true;
+    if (bridge) link.bridge = true;
     links.push(link);
   }
-  if (balanced) linksFromGroups(sim, balanced).forEach(function (l) {
-    add(l.source, l.target, sim[l.source][l.target], l.bridge ? 'bridge' : null);
+  linksFromGroups(sim, balanced).forEach(function (l) {
+    add(l.source, l.target, sim[l.source][l.target], l.bridge);
   });
-  // Per-original ranking of the other originals, most similar first.
-  const topK = new Array(N).fill(null);
-  for (let i = 0; i < N && !balanced; i++) {
-    if (isTrans[i]) continue;
-    const cands = [];
-    for (let j = 0; j < N; j++) {
-      if (i === j || isTrans[j]) continue;
-      cands.push(j);
-    }
-    cands.sort(function (a, b) { return sim[i][b] - sim[i][a]; });
-    topK[i] = cands.slice(0, MUTUAL_K);
-  }
-  for (let i = 0; i < N && !balanced; i++) {
-    if (isTrans[i]) { add(i, transOf[i], 1); continue; }
-    topK[i].forEach(function (j) {
-      if (sim[i][j] <= STRONG_SIM) return;      // similarity floor
-      if (topK[j] && topK[j].indexOf(i) !== -1)  // reciprocated?
-        add(i, j, sim[i][j]);
-    });
-  }
 
-  // ── Nearest-neighbor fallback ──
-  // Any original still carrying no edge (no reciprocated mutual neighbor, and
-  // not attached to a translation) is linked to its single most-similar
-  // neighbor when that similarity clears FALLBACK_SIM. Degree counts
-  // every edge added so far (mutual + forced translation edges), so a node that
-  // is already visibly connected — including via a dashed translation edge — is
-  // not rescued. degree is updated as we go, so two mutually-isolated nodes that
-  // pick each other share one edge and neither collects a second.
-  const degree = new Array(N).fill(0);
-  links.forEach(function (l) { degree[l.source]++; degree[l.target]++; });
-  for (let i = 0; i < N && !balanced; i++) {
-    if (isTrans[i] || degree[i] > 0) continue;
-    let best = -1, bestSim = -Infinity;
-    for (let j = 0; j < N; j++) {
-      if (i === j || isTrans[j]) continue;
-      if (sim[i][j] > bestSim) { bestSim = sim[i][j]; best = j; }
-    }
-    if (best !== -1 && bestSim > FALLBACK_SIM) {
-      add(i, best, sim[i][best], 'fb');
-      degree[i]++; degree[best]++;
-    }
-  }
-
-  // Groups (index lists, from build.py or the balanced rule): members are pulled
-  // together and treated as one island, but these pairs are never emitted as
-  // visible links. Under the balanced rule, pairs already drawn are skipped so a
-  // tree edge is not pulled twice.
+  // Group members are pulled together and treated as one island, but these pairs
+  // are never emitted as visible links; pairs already drawn are skipped so a tree
+  // edge is not pulled twice.
   const groupLinks = [];
-  (balanced || data.groups || []).forEach(function (g) {
+  balanced.forEach(function (g) {
     for (let a = 0; a < g.length; a++)
       for (let b = a + 1; b < g.length; b++) {
         const key = g[a] < g[b] ? g[a] + ':' + g[b] : g[b] + ':' + g[a];
-        if (balanced && seen.has(key)) continue;
+        if (seen.has(key)) continue;
         groupLinks.push({ source: g[a], target: g[b], value: sim[g[a]][g[b]], group: true });
       }
   });
@@ -344,8 +243,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
     // Single shared gravity well: every node is pulled to the same centre and
     // charge/collide spread them into one balanced cloud. Linked nodes cohere
     // via forceLink into islands; unconnected nodes fill the gaps rather than
-    // being exiled to a perimeter ring. Suits a many-small-components graph
-    // (mutual-kNN) where there is no single dominant hub.
+    // being exiled to a perimeter ring.
     for (let i = 0; i < N; i++) targets[i] = { x: CANVAS_W / 2, y: cy0 };
   } else {
     // Ring anchoring: the largest component sits at the centre, every other
@@ -647,29 +545,17 @@ export function computeNetwork(data, d3lib, opts = {}) {
     crossings: best.crossings,
     attempts: Math.min(attempts + 1, LAYOUT_ATTEMPTS),
     canvas: { w: CANVAS_W, h: CANVAS_H },
-    /* The constants the page needs to say the same thing this file did: the radius it
-       draws its markers at, and the three numbers its legend quotes. Shipped rather
-       than restated, so retuning a threshold here cannot leave the legend confidently
-       stating the old one. */
-    params: {
-      node_radius: NODE_RADIUS,
-      mutual_k: MUTUAL_K,
-      strong_sim: STRONG_SIM,
-      fallback_sim: FALLBACK_SIM,
-      rule: balanced ? 'balanced' : 'links',
-      groups: balanced ? balanced.length : null,
-    },
-    /* Balanced rule only: the groups, strongest first, each with its mean similarity. */
-    groups: balanced ? balanced.map(function (g) { return { members: g, cohesion: cohesion(sim, g) }; }) : null,
+    params: { node_radius: NODE_RADIUS, rule: 'balanced', groups: balanced.length },
+    /* The groups, strongest first, each with its mean similarity. */
+    groups: balanced.map(function (g) { return { members: g, cohesion: cohesion(sim, g) }; }),
     positions: positions,
     /* `value` — the cosine that set each edge's rest length and strength — stays
        internal. The simulation above is the only thing that reads it; every consumer
        downstream draws all edges alike, at one weight, so writing it into the committed
-       artifact only invited someone to believe otherwise. `fb` survives because the
-       fallback edges genuinely are drawn fainter. */
+       artifact only invited someone to believe otherwise. `bridge` survives because
+       the links between groups genuinely are drawn fainter. */
     links: links.map(function (l) {
       const out = { source: l.source, target: l.target };
-      if (l.fb) out.fb = true;
       if (l.bridge) out.bridge = true;
       return out;
     }),
@@ -677,64 +563,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
 }
 
 
-// ── Helpers for the playground: links only, groups, labels ──
-
-/** Mutual k-nearest-neighbour links above `strong`, plus nearest-neighbour fallback
- *  above `fallback` for nodes left without a link (same rule as computeNetwork). */
-export function buildLinks(sim, k, strong, fallback) {
-  const N = sim.length, links = [], seen = new Set();
-  const top = sim.map(function (row, i) {
-    return row.map(function (v, j) { return j; }).filter(function (j) { return j !== i; })
-      .sort(function (a, b) { return row[b] - row[a]; }).slice(0, k);
-  });
-  function add(i, j, fb) {
-    const key = i < j ? i + ':' + j : j + ':' + i;
-    if (seen.has(key)) return;
-    seen.add(key);
-    links.push(fb ? { source: i, target: j, fb: true } : { source: i, target: j });
-  }
-  for (let i = 0; i < N; i++)
-    top[i].forEach(function (j) { if (sim[i][j] > strong && top[j].indexOf(i) !== -1) add(i, j, false); });
-  const degree = new Array(N).fill(0);
-  links.forEach(function (l) { degree[l.source]++; degree[l.target]++; });
-  for (let i = 0; i < N; i++) {
-    if (degree[i] > 0) continue;
-    let best = -1, bestSim = -Infinity;
-    for (let j = 0; j < N; j++) if (j !== i && sim[i][j] > bestSim) { bestSim = sim[i][j]; best = j; }
-    if (best !== -1 && bestSim > fallback) { add(i, best, true); degree[i]++; degree[best]++; }
-  }
-  return links;
-}
-
-/** Connected components (largest first) over the given links. */
-export function components(n, links) {
-  const parent = Array.from({ length: n }, function (_, i) { return i; });
-  function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
-  links.forEach(function (l) { parent[find(l.source)] = find(l.target); });
-  const groups = {};
-  for (let i = 0; i < n; i++) (groups[find(i)] = groups[find(i)] || []).push(i);
-  return Object.values(groups).sort(function (a, b) { return b.length - a.length || a[0] - b[0]; });
-}
-
-/** Average-linkage clustering on similarity, capped at maxSize, stopping below minSim. */
-export function linkageGroups(sim, maxSize, minSim) {
-  let groups = sim.map(function (_, i) { return [i]; });
-  for (;;) {
-    let best = null;
-    for (let x = 0; x < groups.length; x++)
-      for (let y = x + 1; y < groups.length; y++) {
-        if (groups[x].length + groups[y].length > maxSize) continue;
-        let t = 0;
-        groups[x].forEach(function (i) { groups[y].forEach(function (j) { t += sim[i][j]; }); });
-        const d = t / (groups[x].length * groups[y].length);
-        if (!best || d > best[0]) best = [d, x, y];
-      }
-    if (!best || best[0] < minSim) break;
-    groups[best[1]] = groups[best[1]].concat(groups[best[2]]);
-    groups.splice(best[2], 1);
-  }
-  return groups.sort(function (a, b) { return b.length - a.length || a[0] - b[0]; });
-}
+// ── Groups and the links derived from them ──
 
 /** Mean pairwise similarity within a group (1 for a single chapter). */
 export function cohesion(sim, g) {
