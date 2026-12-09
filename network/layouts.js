@@ -9,8 +9,9 @@ const GROUPS = [11];
 const sim = JSON.parse(fs.readFileSync('public/sims/gte-base-en-v1-5-512.json', 'utf8'));
 const out = {};
 for (const k of GROUPS) {
-  const { canvas, groups, positions } = computeNetwork(sim, d3, { groups: k });
+  const { canvas, groups, positions, fidelity } = computeNetwork(sim, d3, { groups: k });
   out[k] = { canvas, groups, positions };
+  console.log(`${k} groups: fidelity ${fidelity}`);
 }
 fs.writeFileSync('public/layouts.json', JSON.stringify(out));
 // Titles are hand-written in public/labels.json; list the groups that have none yet.

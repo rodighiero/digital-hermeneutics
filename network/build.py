@@ -1,10 +1,9 @@
-"""Build network.json from the chapter embeddings: similarity, groups, links, layout.
+"""Build network.json from the chapter embeddings: similarity, groups, layout.
 
-Adapted from rodighiero/scripts/build-network.py. Groups, links and layout come from
+Adapted from rodighiero/scripts/build-network.py. Groups and layout come from
 layout.cjs (src/engine.js, d3-force). The chapters are split into --groups groups of
-equal size (±1) that maximise within-group similarity, and the links are derived from
-them: each group's maximum spanning tree, plus one bridge from each group to its most
-similar group.
+equal size (±1) that maximise within-group similarity; the groups are placed by their
+similarity to each other (MDS of the group centroids), the chapters around their group.
 
     python build.py [--groups 11]
 """
@@ -120,7 +119,6 @@ def main():
         sys.stderr.write(proc.stderr)
         raise SystemExit("layout.cjs failed (is Node installed?)")
     lay = json.loads(proc.stdout)
-    links = lay["links"]
 
     groups = [g["members"] for g in lay["groups"]]
     terms = terms_for(groups, [f"{r['title']}. {r['text']}" for r in recs])
@@ -145,11 +143,10 @@ def main():
 
     out = {"canvas": lay["canvas"], "params": {**lay["params"], "median_sim": median,
            "model": str(z["model"]), "chunk": int(z["chunk"])},
-           "nodes": nodes, "links": links, "clusters": clusters}
+           "nodes": nodes, "clusters": clusters}
     json.dump(out, open(a.out, "w"), ensure_ascii=False, indent=1)
 
-    print(f"links: {len(links)} ({sum(1 for l in links if l.get('bridge'))} between groups)")
-    print(f"layout: {lay['attempts']} attempts, {lay['crossings']} crossings, clearance {lay['clearance']}")
+    print(f"layout: groups placed by similarity (fidelity {lay['fidelity']}: correlation of drawn and true group distances)")
     for c in clusters:
         print(f"  cluster {c['id']} ({c['size']}, sim {c['cohesion']:.3f}): {', '.join(c['terms'])} — {', '.join(c['slugs'])}")
     print(f"-> {a.out}")

@@ -19,6 +19,7 @@ main { position: fixed; inset: 0; }
 #key { left: 50%; bottom: .8rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 1.6rem); max-height: 30vh; }
 .node circle { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
 .node text { font-size: 8px; fill: var(--fg); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
+.borders line { stroke: var(--line); stroke-width: 1; stroke-linecap: round; }
 .dim { opacity: .18; }
 #info h2 { font-size: .9rem; margin: 0 0 .2rem; }
 #info .authors { color: var(--muted); margin: 0 0 .2rem; }

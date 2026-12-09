@@ -2,7 +2,7 @@
 
 Similarity network of the *Digital Hermeneutics Handbook* chapters, adapted from the publication network on dariorodighiero.com (`rodighiero/scripts/build-network.py` and `layout-network.js`).
 
-One node per chapter. The 33 chapters are split into 11 groups of 3 (*balanced* rule): every chapter is in exactly one group, and the split maximises the similarity within groups (pairwise-swap search from 30 seeded starts). Similarity comes from gte-base-en-v1.5 embeddings of each chapter's full text, in 512-token pieces averaged per chapter. Each group has a hand-written title (`public/labels.json`) and its mean within-group similarity, from 0.78 down to 0.62 against a book average of 0.60; the weakest groups are groupings of what is left rather than themes. No lines are drawn. The layout engine still derives links from the groups (each group's maximum spanning tree, plus a bridge to its most similar group) and uses them to place the chapters.
+One node per chapter. The 33 chapters are split into 11 groups of 3 (*balanced* rule): every chapter is in exactly one group, and the split maximises the similarity within groups (pairwise-swap search from 30 seeded starts). Similarity comes from gte-base-en-v1.5 embeddings of each chapter's full text, in 512-token pieces averaged per chapter. Each group has a hand-written title (`public/labels.json`) and its mean within-group similarity, from 0.78 down to 0.62 against a book average of 0.60; the weakest groups are groupings of what is left rather than themes. No lines are drawn. The groups are placed by their similarity to each other: the distances between group centroids (exact, from the mean similarities) are drawn by classical MDS refined by stress minimisation, so neighbouring groups are similar ones (correlation 0.76 between drawn and true group distances; 7 of 11 groups have their most similar group among their two nearest). The chapters settle around their group's centre with d3-force, and whole groups are then slid apart until they no longer touch.
 
 ## Pipeline
 
@@ -17,11 +17,11 @@ One node per chapter. The 33 chapters are split into 11 groups of 3 (*balanced* 
 | (canonical build) | local | `build.py` (`results/emb-gte-base-en-v1-5-512.npz`) → `layout.cjs` → `src/engine.js` | `network.json` |
 | (figure) | local | `render.py` | `clusters.html`: standalone black-and-white figure (pebble per cluster, hover details) |
 
-`src/engine.js` holds the balanced rule (groups and the links derived from them) and the d3-force layout (adapted from `rodighiero/scripts/layout-network.js`); `layouts.js` and `build.py` share it, and read the same 4-decimal similarity matrix (`build.similarity`). Layouts are seeded (seed 7 by default), so the same parameters always give the same picture. Group labels differ by design: the playground has no chapter text and votes over each chapter's keywords, while `network.json` and the figure use TF-IDF on the group's text.
+`src/engine.js` holds the balanced rule, the placement of the groups and the d3-force layout of the chapters; `layouts.js` and `build.py` share it, and read the same 4-decimal similarity matrix (`build.similarity`). Layouts are seeded (seed 7 by default), so the same parameters always give the same picture. Group labels differ by design: the playground has no chapter text and votes over each chapter's keywords, while `network.json` and the figure use TF-IDF on the group's text.
 
 ## Playground
 
-- 11 balanced groups, coloured, with hand-written titles in the legend. No lines are drawn; hovering a chapter keeps it and its three most similar chapters lit.
+- 11 balanced groups, coloured, with hand-written titles in the legend; thin borders between the groups' territories (Voronoi cells of the chapters, edges between different groups only). No links between chapters are drawn; hovering a chapter keeps it and its three most similar chapters lit.
 
 ## Commands
 
