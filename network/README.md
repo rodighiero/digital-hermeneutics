@@ -2,7 +2,7 @@
 
 Similarity network of the *Digital Hermeneutics Handbook* chapters, adapted from the publication network on dariorodighiero.com (`rodighiero/scripts/build-network.py` and `layout-network.js`).
 
-One node per chapter. The chapters are first split into 8 groups of 4 or 5 (*balanced* rule; 33 chapters: seven of 4, one of 5): every chapter is in exactly one group, and the split maximises the similarity within groups (pairwise-swap search from 30 seeded starts). The links follow the groups: inside each group its maximum spanning tree on similarity (size − 1 links per group), and a dashed *bridge* from each group to the group it is most similar to on average, between the closest pair of chapters across the two. Each group is labelled with TF-IDF terms and its mean within-group similarity; the weakest group (0.59, against a corpus mean of 0.60) is a grouping of what is left rather than a theme.
+One node per chapter. The 33 chapters are split into 11 groups of 3 (*balanced* rule): every chapter is in exactly one group, and the split maximises the similarity within groups (pairwise-swap search from 30 seeded starts). Similarity comes from gte-base-en-v1.5 embeddings of each chapter's full text, in 512-token pieces averaged per chapter. Each group has a hand-written title (`public/labels.json`) and its mean within-group similarity, from 0.78 down to 0.62 against a book average of 0.60; the weakest groups are groupings of what is left rather than themes. No lines are drawn. The layout engine still derives links from the groups (each group's maximum spanning tree, plus a bridge to its most similar group) and uses them to place the chapters.
 
 ## Pipeline
 
