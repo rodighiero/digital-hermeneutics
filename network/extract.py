@@ -31,8 +31,23 @@ def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
+def style_names(z):
+    """Style id -> name: localized Word files use ids like Titre/Titre1 for Title/heading 1."""
+    if "word/styles.xml" not in z.namelist():
+        return {}
+    styles = etree.fromstring(z.read("word/styles.xml"), PARSER)
+    out = {}
+    for s in styles.findall("w:style", NS):
+        name = s.find("w:name", NS)
+        if name is not None:
+            out[s.get(f"{{{W}}}styleId")] = name.get(f"{{{W}}}val")
+    return out
+
+
 def extract(path):
-    root = etree.fromstring(zipfile.ZipFile(path).read("word/document.xml"), PARSER)
+    z = zipfile.ZipFile(path)
+    names = style_names(z)
+    root = etree.fromstring(z.read("word/document.xml"), PARSER)
     body = root.find("w:body", NS)
     title, paras, refs = [], [], 0
     first = True
@@ -45,6 +60,10 @@ def extract(path):
             continue
         style = p.find("w:pPr/w:pStyle", NS)
         style = style.get(f"{{{W}}}val") if style is not None else ""
+        style = names.get(style, style)
+        style = {"title": "Title", "subtitle": "Subtitle"}.get(style.lower(), style)
+        if style.lower().startswith("heading"):
+            style = "Heading" + style[7:].strip()
         hanging = p.find("w:pPr/w:ind", NS)
         hanging = hanging.get(f"{{{W}}}hanging") if hanging is not None else None
         if style in ("Title", "Subtitle"):
