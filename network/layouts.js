@@ -1,12 +1,11 @@
-// Precomputes the playground's layouts, one per group count it offers, so switching is
-// instant: public/sims/ → src/engine.js → public/layouts.json. The engine is seeded, so
+// Precomputes the playground's layout (11 groups), so the page does not run the engine: public/sims/ → src/engine.js → public/layouts.json. The engine is seeded, so
 // this gives exactly what the browser would compute live.
 //     node layouts.js        (npm run layouts)
 import fs from 'node:fs';
 import * as d3 from 'd3-force';
 import { computeNetwork } from './src/engine.js';
 
-const GROUPS = [8, 9, 10, 11, 12];
+const GROUPS = [11];
 const sim = JSON.parse(fs.readFileSync('public/sims/gte-base-en-v1-5-512.json', 'utf8'));
 const out = {};
 for (const k of GROUPS) {

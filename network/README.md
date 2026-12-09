@@ -11,7 +11,7 @@ One node per chapter. The chapters are first split into 8 groups of 4 or 5 (*bal
 | 1. Extract text (title + body; no author line, headings, references, footnotes, tables) | local | `extract.py --docx <processed chapters>` | `data/chapters.jsonl` (git-ignored) |
 | 2. Embed with gte-base-en-v1.5, full text in 512-token chunks | Hábrók, A100 | `jobs/embed.sh` → `embed.py` | `results/emb-*.npz` (git-ignored) |
 | 3. Export similarity matrices and keywords | local | `export_sims.py` | `public/sims/*.json`, `public/chapters.json` |
-| 4. Playground layouts for 8–12 groups | local (Node) | `layouts.js` → `src/engine.js` | `public/layouts.json` |
+| 4. Playground layout for 11 groups | local (Node) | `layouts.js` → `src/engine.js` | `public/layouts.json` |
 | 5. Chapter keywords (3 each, Qwen2.5-32B-Instruct on the full text; a few edited by hand) and cluster titles (drafted by the same run, then written by hand from the keywords) | Hábrók, 2× A100 | `jobs/label.sh` → `label.py` | `results/labels.json` → `public/labels.json` |
 | 6. Playground | browser (Vite) | `index.html`, `src/main.js` | |
 | (canonical build) | local | `build.py` (`results/emb-gte-base-en-v1-5-512.npz`) → `layout.cjs` → `src/engine.js` | `network.json` |
@@ -21,8 +21,7 @@ One node per chapter. The chapters are first split into 8 groups of 4 or 5 (*bal
 
 ## Playground
 
-- **Groups**: number of balanced groups (8–12), each option showing its mean within-group similarity. No lines are drawn; hovering a chapter keeps it and its three most similar chapters lit.
-- The setting lives in the URL, so a configuration can be bookmarked or shared.
+- 11 balanced groups, coloured, with hand-written titles in the legend. No lines are drawn; hovering a chapter keeps it and its three most similar chapters lit.
 
 ## Commands
 
@@ -36,7 +35,7 @@ npm run layouts                 # public/layouts.json (rerun after export_sims.p
                                 # also lists groups that have no title in public/labels.json)
 hb submit jobs/label.sh && hb wait && hb pull   # results/labels.json: merged by hand into public/labels.json
 npm install && npm run dev      # http://localhost:8000
-python build.py                 # canonical network.json: --groups 8
+python build.py                 # canonical network.json: --groups 11
 python render.py                # clusters.html from network.json
 ```
 

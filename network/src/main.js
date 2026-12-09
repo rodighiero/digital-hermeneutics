@@ -1,5 +1,5 @@
-// Playground: the balanced groups and the layout for each group count on
-// offer are precomputed by layouts.js (public/layouts.json); the similarity matrix
+// Playground: the 11 balanced groups and their layout are precomputed by layouts.js
+// (public/layouts.json); the similarity matrix
 // (public/sims/, built by export_sims.py) gives each chapter's most similar chapters.
 import './style.css';
 
@@ -9,7 +9,7 @@ const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b'
 
 const $ = id => document.getElementById(id);
 const svg = $('net'), info = $('info'), legend = $('legend');
-let groupCount = +new URLSearchParams(location.hash.slice(1)).get('groups') || 8;
+const GROUPS = 11;
 let chapters = [], layouts = {}, related = [], labels = { keywords: {}, titles: [] };
 
 function el(tag, attrs, parent) {
@@ -40,8 +40,7 @@ function labelFor(group) {
 
 // ── network ──
 function render() {
-  history.replaceState(null, '', '#groups=' + groupCount);
-  const out = layouts[groupCount];
+  const out = layouts[GROUPS];
   const groups = out.groups.map(g => g.members);
   const coh = out.groups.map(g => g.cohesion);
   const cluster = [];
@@ -109,20 +108,6 @@ async function init() {
   labels = await fetch('labels.json').then(r => r.ok ? r.json() : labels).catch(() => labels);
   // Most similar chapters, per chapter (the matrix never changes).
   related = sim.map((row, i) => row.map((v, j) => [v, j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]).slice(0, 3));
-  // One radio per precomputed group count, with the mean within-group similarity.
-  const counts = Object.keys(layouts).map(Number);
-  if (!layouts[groupCount]) groupCount = counts.reduce((a, b) => Math.abs(b - groupCount) < Math.abs(a - groupCount) ? b : a);
-  for (const k of counts) {
-    const coh = layouts[k].groups.map(g => g.cohesion);
-    const label = document.createElement('label');
-    const r = document.createElement('input');
-    r.type = 'radio'; r.name = 'groups'; r.value = k; r.checked = k === groupCount;
-    r.addEventListener('change', () => { groupCount = k; render(); });
-    const s = document.createElement('span'); s.className = 'sim';
-    s.textContent = (coh.reduce((a, b) => a + b, 0) / coh.length).toFixed(2);
-    label.append(r, `${k} clusters`, s);
-    $('groups').appendChild(label);
-  }
   render();
 }
 init();

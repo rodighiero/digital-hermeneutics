@@ -32,7 +32,3 @@ main { position: fixed; inset: 0; }
 #legend .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #legend .num { flex: none; margin-left: auto; padding-left: .4rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 #legend .sw { width: .55rem; height: .55rem; border-radius: 50%; flex: none; }
-#groups { display: grid; width: max-content; gap: .1rem; margin-top: .25rem; font-variant-numeric: tabular-nums; }
-#groups label { white-space: nowrap; display: grid; grid-template-columns: auto 4.6em auto; align-items: center; gap: .25rem; cursor: pointer; }
-#groups input { margin: 0; accent-color: var(--fg); }
-#groups .sim { color: var(--muted); margin-left: .4rem; }

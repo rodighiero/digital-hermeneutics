@@ -6,7 +6,7 @@ equal size (±1) that maximise within-group similarity, and the links are derive
 them: each group's maximum spanning tree, plus one bridge from each group to its most
 similar group.
 
-    python build.py [--groups 8]
+    python build.py [--groups 11]
 """
 import argparse
 import json
@@ -96,7 +96,7 @@ def main():
     ap.add_argument("--data", default=os.path.join(HERE, "data", "chapters.jsonl"))
     ap.add_argument("--emb", default=os.path.join(HERE, "results", "emb-gte-base-en-v1-5-512.npz"))
     ap.add_argument("--out", default=os.path.join(HERE, "network.json"))
-    ap.add_argument("--groups", type=int, default=8, help="number of groups")
+    ap.add_argument("--groups", type=int, default=11, help="number of groups")
     a = ap.parse_args()
 
     recs = {r["slug"]: r for r in map(json.loads, open(a.data))}

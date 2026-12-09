@@ -5,8 +5,8 @@ The chapter texts are unpublished, so the model runs on the cluster: Qwen2.5-32B
 greedy decoding so a rerun gives the same labels.
 
 1. Keywords: per chapter, title + full text -> three concepts (no person names).
-2. Titles: per distinct group of the playground's options (public/layouts.json, 8-12
-   groups), each member's title and keywords -> a short title for the group.
+2. Titles: per group of the playground (public/layouts.json, 11 groups), each member's
+   title and keywords -> a short title for the group.
 
 Output: results/labels.json, in the format the playground and render.py read from
 public/labels.json ({"keywords": {slug: [3]}, "titles": [{"members": [slugs], "title"}]}).
