@@ -12,7 +12,6 @@ import json
 import math
 import os
 
-import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HULL = 18         # pebble padding: clearance kept around every chapter dot
@@ -92,14 +91,12 @@ def hull(points):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--net", default=os.path.join(HERE, "network.json"))
-    ap.add_argument("--sims", default=os.path.join(HERE, "public", "sims", "gte-base-en-v1-5-512.json"))
     ap.add_argument("--out", default=os.path.join(HERE, "clusters.html"))
     a = ap.parse_args()
 
     net = json.load(open(a.net))
     nodes, clusters = net["nodes"], net["clusters"]
-    sim = np.array(json.load(open(a.sims)))
-    baseline = float(np.median(sim[np.triu_indices(len(sim), 1)]))
+    baseline = net["params"]["median_sim"]
     w, h = net["canvas"]["w"], net["canvas"]["h"]
     title = {n["slug"]: n for n in nodes}
 
@@ -109,20 +106,17 @@ def main():
     for c in clusters:
         d, bottom[c["id"]] = pebble([(title[s]["x"], title[s]["y"]) for s in c["slugs"]])
         svg.append(f'<path class="island" data-c="{c["id"]}" d="{d}"/>')
+    centre = {c["id"]: sum(title[s]["x"] for s in c["slugs"]) / len(c["slugs"]) for c in clusters}
     # badges: the cluster's keywords just below each island
     badges = []
     for c in clusters:
         text = ", ".join(c["terms"])
-        bx = sum(title[s]["x"] for s in c["slugs"]) / len(c["slugs"])
+        bx = centre[c["id"]]
         by = bottom[c["id"]] + 14
         half = len(text) * 3.0 + 2
         badges.append((bx - half, by - 9, bx + half, by + 4))
         svg.append(f'<text class="badge" data-c="{c["id"]}" x="{bx:.1f}" y="{by:.1f}">{esc(text)}</text>')
     # nodes + name labels, each placed where it overlaps the fewest dots and labels
-    centre = {}
-    for c in clusters:
-        xs = [title[s]["x"] for s in c["slugs"]]
-        centre[c["id"]] = sum(xs) / len(xs)
     radius = [3.5 + math.sqrt(n["words"]) / 40 for n in nodes]
     boxes = [(n["x"] - radius[i] - 2, n["y"] - radius[i] - 2, n["x"] + radius[i] + 2, n["y"] + radius[i] + 2)
              for i, n in enumerate(nodes)] + badges
@@ -169,7 +163,7 @@ def main():
             f'<span class="num">{c["cohesion"]:.2f}</span></li>')
 
     data = {"nodes": [{"title": n["title"], "authors": n["authors"], "cluster": n["cluster"],
-                       "related": [[title[r["slug"]]["apa"].split(",")[0], r["sim"]] for r in n["related"]]}
+                       "related": [[surname(title[r["slug"]]), r["sim"]] for r in n["related"]]}
                       for n in nodes],
             "clusters": [{"terms": c["terms"], "cohesion": c["cohesion"]} for c in clusters]}
 

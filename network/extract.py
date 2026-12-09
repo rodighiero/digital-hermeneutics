@@ -60,15 +60,12 @@ def extract(path):
             continue
         style = p.find("w:pPr/w:pStyle", NS)
         style = style.get(f"{{{W}}}val") if style is not None else ""
-        style = names.get(style, style)
-        style = {"title": "Title", "subtitle": "Subtitle"}.get(style.lower(), style)
-        if style.lower().startswith("heading"):
-            style = "Heading" + style[7:].strip()
+        style = names.get(style, style).lower()
         hanging = p.find("w:pPr/w:ind", NS)
         hanging = hanging.get(f"{{{W}}}hanging") if hanging is not None else None
-        if style in ("Title", "Subtitle"):
+        if style in ("title", "subtitle"):
             title.append(txt)
-        elif style.startswith("Heading"):
+        elif style.startswith("heading"):
             continue
         elif hanging == "720":  # references
             refs += 1

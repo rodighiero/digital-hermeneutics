@@ -44,13 +44,36 @@ def tokens(text):
     return [w for w in _WORD_RE.findall(text.lower()) if w not in _STOP]
 
 
-def terms_for(groups, texts):
-    """TF-IDF (unigrams + bigrams) of each group's text against the whole corpus."""
+def bags(texts):
+    """Unigram + bigram counts per text, and the document frequency of each term."""
     docs = []
     for t in texts:
         tk = tokens(t)
         docs.append(Counter(tk) + Counter(f"{a} {b}" for a, b in zip(tk, tk[1:])))
-    df = Counter(w for d in docs for w in d)
+    return docs, Counter(w for d in docs for w in d)
+
+
+def distinct(ranked, k):
+    """The first k terms of `ranked`, skipping any that contains or is contained in one already kept."""
+    picked = []
+    for w in ranked:
+        if len(picked) == k:
+            break
+        if not any(w in p or p in w for p in picked):
+            picked.append(w)
+    return picked
+
+
+def similarity(vectors):
+    """Cosine similarity of unit vectors, zero diagonal, 4 decimals (what the browser gets too)."""
+    sim = vectors.astype(np.float64) @ vectors.T.astype(np.float64)
+    np.fill_diagonal(sim, 0)
+    return np.round(sim, 4)
+
+
+def terms_for(groups, texts):
+    """TF-IDF (unigrams + bigrams) of each group's text against the whole corpus."""
+    docs, df = bags(texts)
     n = len(docs)
     out = []
     for g in groups:
@@ -64,47 +87,33 @@ def terms_for(groups, texts):
             if members < max(2, math.ceil(len(g) * 0.5)):
                 return 0
             return tf[w] / total * math.log(n / df[w])
-        ranked = sorted(tf, key=score, reverse=True)
-        picked = []
-        for w in ranked:
-            if score(w) <= 0 or len(picked) == CLUSTER_TERMS:
-                break
-            if any(w in p or p in w for p in picked):
-                continue
-            picked.append(w)
-        out.append(picked)
+        out.append(distinct(sorted((w for w in tf if score(w) > 0), key=score, reverse=True), CLUSTER_TERMS))
     return out
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=os.path.join(HERE, "data", "chapters.jsonl"))
-    ap.add_argument("--emb", default=os.path.join(HERE, "results", "embeddings.npz"))
+    ap.add_argument("--emb", default=os.path.join(HERE, "results", "emb-gte-base-en-v1-5-512.npz"))
     ap.add_argument("--out", default=os.path.join(HERE, "network.json"))
-    ap.add_argument("--vectors", choices=("chunked", "truncated"), default="chunked")
     ap.add_argument("--groups", type=int, default=8, help="number of groups")
     a = ap.parse_args()
 
-    recs = {json.loads(l)["slug"]: json.loads(l) for l in open(a.data)}
+    recs = {r["slug"]: r for r in map(json.loads, open(a.data))}
     z = np.load(a.emb)
     slugs = [str(s) for s in z["slugs"]]
-    vec = z[a.vectors]
     recs = [recs[s] for s in slugs]
     n = len(slugs)
 
-    sim = vec @ vec.T
-    np.fill_diagonal(sim, 0)
-    srt = np.sort(sim, axis=1)[:, ::-1]
+    sim = similarity(z["vectors"])
     off = sim[np.triu_indices(n, 1)]
-    print(f"{n} chapters, {a.vectors} vectors ({z['model']})")
-    print(f"pairwise sim: min {off.min():.3f}  median {np.median(off):.3f}  max {off.max():.3f}")
-    print(f"best-match sim: min {srt[:, 0].min():.3f}  median {np.median(srt[:, 0]):.3f}  max {srt[:, 0].max():.3f}")
+    best = sim.max(axis=1)
+    median = round(float(np.median(off)), 4)
+    print(f"{n} chapters ({z['model']}, {int(z['chunk'])}-token chunks)")
+    print(f"pairwise sim: min {off.min():.3f}  median {median:.3f}  max {off.max():.3f}")
+    print(f"best-match sim: min {best.min():.3f}  median {np.median(best):.3f}  max {best.max():.3f}")
 
-    payload = {
-        "nodes": [{"slug": s} for s in slugs],
-        "similarity": [[round(float(x), 4) for x in row] for row in sim],
-        "params": {"groups": a.groups},
-    }
+    payload = {"similarity": sim.tolist(), "params": {"groups": a.groups}}
     proc = subprocess.run(["node", os.path.join(HERE, "layout.cjs")], input=json.dumps(payload),
                           capture_output=True, text=True)
     if proc.returncode != 0:
@@ -114,16 +123,15 @@ def main():
     links = lay["links"]
 
     groups = [g["members"] for g in lay["groups"]]
-    texts = [f"{r['title']}. {r['text']}" for r in recs]
-    terms = terms_for(groups, texts)
+    terms = terms_for(groups, [f"{r['title']}. {r['text']}" for r in recs])
     cluster_of = {}
     clusters = []
-    for cid, (g, t) in enumerate(zip(groups, terms)):
-        for i in g:
+    for cid, (g, t) in enumerate(zip(lay["groups"], terms)):
+        for i in g["members"]:
             cluster_of[i] = cid
         clusters.append({"id": cid, "label": t[0] if t else f"cluster {cid}", "terms": t,
-                         "slugs": [slugs[i] for i in g], "size": len(g),
-                         "cohesion": round(float(np.mean([sim[i, j] for i in g for j in g if i < j])), 4)})
+                         "slugs": [slugs[i] for i in g["members"]], "size": len(g["members"]),
+                         "cohesion": round(g["cohesion"], 4)})
 
     nodes = []
     for i, r in enumerate(recs):
@@ -131,11 +139,11 @@ def main():
         nodes.append({
             "slug": slugs[i], "title": r["title"], "authors": r["authors"], "apa": r["apa"],
             "words": r["words"], "x": lay["positions"][i][0], "y": lay["positions"][i][1],
-            "cluster": cluster_of.get(i),
-            "related": [{"slug": slugs[j], "sim": round(float(sim[i, j]), 4)} for j in rel],
+            "cluster": cluster_of[i],
+            "related": [{"slug": slugs[j], "sim": float(sim[i, j])} for j in rel],
         })
 
-    out = {"canvas": lay["canvas"], "params": {**lay["params"], "vectors": a.vectors,
+    out = {"canvas": lay["canvas"], "params": {**lay["params"], "median_sim": median,
            "model": str(z["model"]), "chunk": int(z["chunk"])},
            "nodes": nodes, "links": links, "clusters": clusters}
     json.dump(out, open(a.out, "w"), ensure_ascii=False, indent=1)

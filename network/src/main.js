@@ -2,17 +2,17 @@
 // from the chapters' similarity matrix (public/sims/, built by export_sims.py).
 import './style.css';
 import * as d3 from 'd3-force';
-import { computeNetwork, cohesion } from './engine.js';
+import { computeNetwork } from './engine.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#3a6ea5', '#c4572d', '#4f8a4b', '#8e5aa8', '#b28a1c', '#2d8b8b', '#b0466c', '#7d7d55',
                 '#5a7fb0', '#a8653a', '#6a9a5c', '#9a6fb5'];
-const DEFAULTS = { groups: 8 };
 
 const $ = id => document.getElementById(id);
 const svg = $('net'), info = $('info'), legend = $('legend');
-const state = { ...DEFAULTS };
-let chapters = [], sim = null;
+let groupCount = +new URLSearchParams(location.hash.slice(1)).get('groups') || 8;
+let chapters = [], sim = null, related = [];
+const layouts = new Map();   // group count -> engine output (the layout is deterministic)
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
@@ -22,17 +22,6 @@ function el(tag, attrs, parent) {
 }
 const surname = n => n.apa.split(',')[0] + (n.apa.includes('&') ? ' et al.' : '');
 const color = c => COLORS[c % COLORS.length];
-
-// ── state <-> URL hash ──
-function readHash() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  for (const k in DEFAULTS) if (h.has(k)) state[k] = +h.get(k);
-}
-function writeHash() {
-  const h = new URLSearchParams();
-  for (const k in state) h.set(k, state[k]);
-  history.replaceState(null, '', '#' + h.toString());
-}
 
 // ── group labels ──
 function labelFor(group) {
@@ -46,23 +35,16 @@ function labelFor(group) {
 }
 
 // ── network ──
-let raf = 0;
-function update() {
-  cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(render);
-}
 function render() {
-  writeHash();
-  const n = sim.length;
+  history.replaceState(null, '', '#groups=' + groupCount);
   // The engine forms the groups and derives the links from them.
   const t0 = performance.now();
-  const out = computeNetwork({
-    nodes: chapters.map(c => ({ slug: c.slug })), similarity: sim, params: { groups: state.groups },
-  }, d3, { seed: 7 });
+  if (!layouts.has(groupCount)) layouts.set(groupCount, computeNetwork(sim, d3, { groups: groupCount }));
+  const out = layouts.get(groupCount);
   const ms = performance.now() - t0;
   const groups = out.groups.map(g => g.members);
-  const coh = groups.map(g => cohesion(sim, g));
-  const cluster = new Array(n).fill(null);
+  const coh = out.groups.map(g => g.cohesion);
+  const cluster = [];
   groups.forEach((g, ci) => g.forEach(i => { cluster[i] = ci; }));
   const nodes = chapters.map((c, i) => ({ ...c, x: out.positions[i][0], y: out.positions[i][1], cluster: cluster[i] }));
 
@@ -92,13 +74,12 @@ function render() {
       lines[k].classList.toggle('on', on);
       lines[k].classList.toggle('dim', !on);
     });
-    const rel = sim[i].map((v, j) => [v, j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]).slice(0, 3);
     info.innerHTML = '';
     const h = document.createElement('h2'); h.textContent = nd.title; info.appendChild(h);
     const p = document.createElement('p'); p.className = 'authors'; p.textContent = nd.authors; info.appendChild(p);
     const s = document.createElement('p'); s.className = 'hint'; s.textContent = 'Most similar chapters'; info.appendChild(s);
     const ol = document.createElement('ol');
-    rel.forEach(([v, j]) => {
+    related[i].forEach(([v, j]) => {
       const li = document.createElement('li');
       li.textContent = `${surname(nodes[j])} – ${nodes[j].title} `;
       const sp = document.createElement('span'); sp.className = 'sim'; sp.textContent = v.toFixed(2);
@@ -125,20 +106,19 @@ function render() {
     `mean sim ${mean.toFixed(2)} (min ${Math.min(...coh).toFixed(2)}) · layout ${Math.round(ms)} ms`;
 }
 
-// ── controls ──
-function sync() {
-  $('groups').value = state.groups;
-  $('groups-out').textContent = state.groups;
-}
 async function init() {
   // Embedding: gte-base-en-v1.5, full text in 512-token chunks (see embed.py).
   [chapters, sim] = await Promise.all([
     fetch('chapters.json').then(r => r.json()),
     fetch('sims/gte-base-en-v1-5-512.json').then(r => r.json()),
   ]);
-  readHash();
-  $('groups').addEventListener('input', e => { state.groups = +e.target.value; sync(); update(); });
-  sync();
-  update();
+  // Most similar chapters, per chapter (the matrix never changes).
+  related = sim.map((row, i) => row.map((v, j) => [v, j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]).slice(0, 3));
+  // Label follows the slider; the layout (~1 s on first visit) waits for release.
+  const slider = $('groups');
+  slider.value = $('groups-out').textContent = groupCount;
+  slider.addEventListener('input', () => { $('groups-out').textContent = slider.value; });
+  slider.addEventListener('change', () => { groupCount = +slider.value; render(); });
+  render();
 }
 init();

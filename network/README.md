@@ -12,10 +12,10 @@ One node per chapter. The chapters are first split into 8 groups of 4 or 5 (*bal
 | 2. Embed with gte-base-en-v1.5, full text in 512-token chunks | Hábrók, A100 | `jobs/embed.sh` → `embed.py` | `results/emb-*.npz` (git-ignored) |
 | 3. Export similarity matrices and keywords | local | `export_sims.py` | `public/sims/*.json`, `public/chapters.json` |
 | 4. Playground: groups, links and layout computed live | browser (Vite) | `index.html`, `src/main.js`, `src/engine.js` | |
-| (canonical build) | local | `build.py` → `layout.cjs` → `src/engine.js` | `network.json` |
+| (canonical build) | local | `build.py` (`results/emb-gte-base-en-v1-5-512.npz`) → `layout.cjs` → `src/engine.js` | `network.json` |
 | (figure) | local | `render.py` | `clusters.html`: standalone black-and-white figure (pebble per cluster, hover details) |
 
-`src/engine.js` holds the balanced rule (groups and the links derived from them) and the d3-force layout (adapted from `rodighiero/scripts/layout-network.js`); the browser and `build.py` share it. Layouts are seeded, so the same parameters always give the same picture.
+`src/engine.js` holds the balanced rule (groups and the links derived from them) and the d3-force layout (adapted from `rodighiero/scripts/layout-network.js`); the browser and `build.py` share it, and read the same 4-decimal similarity matrix (`build.similarity`). Layouts are seeded (seed 7 by default), so the same parameters always give the same picture. Group labels differ by design: the playground has no chapter text and votes over each chapter's keywords, while `network.json` and the figure use TF-IDF on the group's text.
 
 ## Playground
 

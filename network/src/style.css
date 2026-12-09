@@ -28,17 +28,13 @@ main { position: fixed; inset: 0; }
 #info ol { padding-left: 1rem; margin: .2rem 0 0; }
 #info li { margin-bottom: .25rem; }
 #info .sim { color: var(--muted); font-size: .85em; }
-.hint, #params { color: var(--muted); margin: 0; }
+.hint { color: var(--muted); margin: 0; }
 #legend { list-style: none; padding: .5rem 0 0; margin: .5rem 0 .4rem; border-top: 1px solid var(--line); }
 #legend li { cursor: pointer; margin: .2rem 0; display: flex; gap: .4rem; align-items: baseline; }
 #legend .sw { width: .55rem; height: .55rem; border-radius: 50%; flex: none; }
-details summary { cursor: pointer; color: var(--muted); }
-details p { margin-top: .3rem; }
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 0 0 .4rem; padding: .35rem 0 0; }
-fieldset:first-child { border-top: 0; padding-top: 0; }
 fieldset > legend { color: var(--muted); padding: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
 label { display: block; margin: .15rem 0; }
 label input[type=range] { display: block; width: 100%; margin: .1rem 0 .2rem; accent-color: var(--fg); }
 output { font-variant-numeric: tabular-nums; }
 #stats { color: var(--muted); font-size: .7rem; margin: .25rem 0 0; }
-[hidden] { display: none !important; }

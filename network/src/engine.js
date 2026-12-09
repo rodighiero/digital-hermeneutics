@@ -1,41 +1,18 @@
-#!/usr/bin/env node
 /*
  * Network engine shared by the browser (src/main.js) and Node (layout.cjs → build.py).
  * Adapted from rodighiero/scripts/layout-network.js.
  *
- * Precompute the home network view's force-directed layout.
- *
- * Reads {nodes, similarity, params} as JSON on stdin and writes
- * {clearance, canvas, params, groups, positions, links{source,target,bridge?}} as JSON on stdout, running the
- * d3-force simulation offline so the home page can draw the graph already
- * settled. Nodes start from a random scatter, so every run produces a fresh
- * arrangement (re-run to reroll); the settled cloud is then normalized to fit
- * the canvas with a uniform margin, so any starting scatter yields a balanced,
- * non-overflowing layout.
- *
- * Adapted from rodighiero/scripts/layout-network.js for the Handbook chapters;
- * thresholds can be overridden through input `params`. Invoked by build.py
- * (originally scripts/build-network.py), which is the only thing that can feed
- * it: the input needs the full similarity matrix, and that is deliberately not
- * persisted to _data/network.json (see the `network` skill). So there is no
- * standalone form — piping the committed JSON in gives it no `similarity`, and
- * it exits 1 on a TypeError rather than producing a layout.
- *
- * The layout constants below are the single source of truth for the graph
- * geometry. The pages only fit-scale these positions and draw the baked links;
- * the marker radius and the group count travel to them in the output's `params`.
+ * The chapters are split into equal-size groups that maximise within-group similarity
+ * (balancedGroups); the links follow the groups (linksFromGroups); d3-force lays them
+ * out from a seeded scatter, and the settled cloud is fitted to the canvas with a
+ * uniform margin. The same similarity matrix and params always give the same picture.
  */
 
-// d3 is a build-time dependency only — this script is the last thing that uses it,
-// for d3-force. The page itself draws the baked result with plain DOM calls, which is
-// why the library lives here beside its one consumer rather than in js/, where it
-// would be published to readers who never load it.
 // d3-force is passed in by the caller (npm package in the browser, vendored copy in Node).
 let d3 = null;
-// Seeded so the same parameters give the same picture; reseeded per call.
-let random = Math.random;
+let random = Math.random;   // reseeded per call
 
-// ── Layout constants (formerly in _layouts/home.html) ──
+// ── Layout constants ──
 const NODE_RADIUS = 3;
 // Collide radius = NODE_RADIUS + NODE_SPACING. Labels render only on hover (one
 // at a time, plus a selection's neighbors), so this spacing governs marker and
@@ -51,9 +28,6 @@ const NODE_RADIUS = 3;
 // collide radius is 13, under the 10–48 band the link force works in, so
 // charge and link set the spacing instead and the packing comes out amorphous
 // (order ~0.1) with the knots visibly tighter than the gaps between them.
-// The floor is the page's hit circle (r = 12 in home.html): nearest-neighbour
-// distance must stay above 24 or two nodes share a click target. It settles
-// around 40 here, and the tightest pair seen over a dozen rerolls was 34.
 const NODE_SPACING = 10;
 // Node–edge clearance. A marker is filled with the page background and drawn
 // over the link layer, so a node resting on an edge knocks that line out on
@@ -81,9 +55,6 @@ const EDGE_CLEAR_EPSILON = 0.05;
 // selection instead of repair. The scatter is random and every bake is therefore
 // an independent sample, so the layout is baked up to this many times and the
 // cleanest sample kept; the loop stops early the moment one comes out perfect.
-// Measured over 25 rerolls of the current tuning, ~5 in 6 are already
-// crossing-free and a bake costs ~0.25s, so the usual price is one extra
-// quarter-second and the odds of all twelve coming back dirty are negligible.
 // This is a check, not a guarantee: a graph that genuinely cannot be drawn flat
 // reports what is left rather than being distorted until it looks flat.
 const LAYOUT_ATTEMPTS = 12;
@@ -92,30 +63,23 @@ const LAYOUT_ATTEMPTS = 12;
 // radius (NODE_RADIUS + NODE_SPACING) — this is the marker-overlap floor, not
 // the spacing that shapes the cloud.
 const MIN_NODE_GAP = 2 * NODE_RADIUS + 4;
-// Gap between islands. Two nodes of *different* components keep at least this far
-// apart while the simulation runs, so a cluster reads as its own island rather than
-// one knot in an even field; nodes of the same component only answer to collide and
-// link, so a cluster's own shape is untouched. Applied when either node belongs to a
-// component of two or more: lone nodes may still drift close to one another. Before
-// it, the nearest pair across components sat ~43px apart against a ~40px median edge,
-// so islands were one edge-length from each other and ran together.
-const COMPONENT_GAP = 90;
-const COMPONENT_GAP_STRENGTH = 0.3;   // share of the shortfall applied per tick
+// Gap between islands. Two nodes of *different* groups keep at least this far apart
+// while the simulation runs, so a group reads as its own island rather than one knot
+// in an even field; nodes of the same group only answer to collide and link, so a
+// group's own shape is untouched.
+const GROUP_GAP = 90;
+const GROUP_GAP_STRENGTH = 0.3;   // share of the shortfall applied per tick
 // Then, once the cloud is fitted, whole islands are slid apart as rigid pieces until
-// the closest dots of two groups are COMPONENT_SPREAD apart, or the stage runs out of
+// the closest dots of two groups are GROUP_SPREAD apart, or the stage runs out of
 // room. A deliberate, cartographic step rather than part of the measurement: a
 // rigid move keeps every edge length and every shape the similarity produced, and
 // only redistributes the empty space between islands, which carries no meaning.
 // The smaller of two groups moves more, so the large clusters hold their place.
-const COMPONENT_SPREAD = 80;
-const COMPONENT_SPREAD_PASSES = 300;
-// Two lone dots only need to stay clear of each other's click targets (the page's hit
-// circle is r = 12): without this floor, a spread could push one onto another.
-const SINGLE_SPREAD = 32;
+const GROUP_SPREAD = 80;
+const GROUP_SPREAD_PASSES = 300;
 const CHARGE_STRENGTH = -280;
-// Pull toward the component anchor (see ANCHOR). Strong enough to keep the
-// unconnected nodes in the picture — under 'center' anchoring there is nothing
-// else holding them — and weak enough that a link can still win locally and
+// Pull toward the shared centre. Strong enough to hold the groups together and weak
+// enough that a link can still win locally and
 // draw its pair closer than the crowd. At 0.9 it won everywhere: the cloud was
 // pressed until collide jammed it (see NODE_SPACING), and lowering the collide
 // radius alone only traded the crystal for an evenly spread blob, since edge
@@ -128,36 +92,14 @@ const LAYOUT_TICKS = 1400;
 const LINK_DIST_BASE = 10;
 const LINK_DIST_SPAN = 38;
 const CHARGE_DISTANCE_MAX = 520;
-// Bridges between balanced groups: rest length past COMPONENT_GAP, low strength.
-const BRIDGE_DIST = COMPONENT_GAP + 20;
+// Bridges between groups: rest length past GROUP_GAP, low strength.
+const BRIDGE_DIST = GROUP_GAP + 20;
 const BRIDGE_STRENGTH = 0.05;
-// Component-anchoring strategy: 'center' (all nodes share one gravity well) or
-// 'ring' (largest component centred, others pinned around it on a perimeter
-// ring). The groups are islands of similar size with no dominant hub, so 'center'
-// lets them settle side by side in one well.
-const ANCHOR = 'center';
-
-// Canonical stage the layout is baked into — a square two grid columns wide,
-// which is exactly what `.stage` now measures: 2 × --card-w (270) + --card-gap
-// (24). Because the card width is the constant and the page is sized to its
-// grid, that is 564 px at every column count the view is reachable at, so the
-// client's fit-scale is 1:1 on a desktop and markers, labels and the clearance
-// below all keep the size they were baked at. A square frame also spends the
-// stage on the graph rather than on the empty bands a wide canvas left above
-// and below it when fitted into a tall box.
+// Canonical square stage the layout is baked into.
 const CANVAS_W = 564;
 const CANVAS_H = 564;
 // Uniform margin kept clear on every side when the settled layout is
 // normalized to fit the canvas.
-//
-// It was also the page's label headroom, back when a title was always two lines
-// (reaching y = −25 plus the ascent, so ~37px). It no longer covers one: a label
-// wraps to a width budget now and can run to five lines, and they always render
-// above their node, never flipped. The shortfall is made up on the page instead —
-// home.html's fitLayout reserves LABEL_HEADROOM at the top of the stage and
-// scales the graph into what is left. Raising this constant would do the same job
-// by moving every node, so it stays where it is and the client adds that one
-// offset to the centring.
 const FIT_MARGIN = 40;
 
 function mulberry32(a) {
@@ -170,95 +112,31 @@ function mulberry32(a) {
 }
 
 /**
- * Lay out a network. `data` = {nodes, similarity, params?} with params.groups (default 8)
- * and params.group_seed (default 1);
- * `d3lib` provides forceSimulation & co.; `opts.seed` makes the run repeatable.
- * Returns {clearance, crossings, attempts, canvas, params, positions, links}.
+ * Lay out the chapters. `sim` is the similarity matrix; `params` = {groups = 8,
+ * group_seed = 1, seed = 7}; `d3lib` provides forceSimulation & co.
+ * Returns {clearance, crossings, attempts, canvas, params, groups, positions, links}.
  */
-export function computeNetwork(data, d3lib, opts = {}) {
+export function computeNetwork(sim, d3lib, params = {}) {
   d3 = d3lib;
-  random = opts.seed == null ? Math.random : mulberry32(opts.seed);
-  // Balanced rule: the groups come first (equal sizes, see balancedGroups) and the
-  // links are derived from them (see linksFromGroups).
-  const P = data.params || {};
-  const balanced = balancedGroups(data.similarity, P.groups || 8, P.group_seed == null ? 1 : P.group_seed);
-  const pubs = data.nodes;
-  const sim = data.similarity;
-  const N = pubs.length;
-
-  const seen = new Set();
-  const links = [];
-  // `bridge` marks a link between two groups; it is drawn fainter.
-  function add(i, j, v, bridge) {
-    const key = i < j ? i + ':' + j : j + ':' + i;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const link = { source: i, target: j, value: v };
-    if (bridge) link.bridge = true;
-    links.push(link);
-  }
-  linksFromGroups(sim, balanced).forEach(function (l) {
-    add(l.source, l.target, sim[l.source][l.target], l.bridge);
-  });
-
-  // Group members are pulled together and treated as one island, but these pairs
-  // are never emitted as visible links; pairs already drawn are skipped so a tree
-  // edge is not pulled twice.
-  const groupLinks = [];
-  balanced.forEach(function (g) {
+  const P = { groups: 8, group_seed: 1, seed: 7, ...params };
+  random = mulberry32(P.seed);
+  const N = sim.length;
+  // The groups come first (equal sizes, see balancedGroups); the visible links follow
+  // them (see linksFromGroups) and `bridge` marks a link between two groups.
+  const groups = balancedGroups(sim, P.groups, P.group_seed);
+  const links = linksFromGroups(sim, groups);
+  const comp = new Array(N);
+  groups.forEach(function (g, k) { g.forEach(function (i) { comp[i] = k; }); });
+  const c = groups.length;
+  const cx0 = CANVAS_W / 2, cy0 = CANVAS_H * 0.45;
+  // What the simulation pulls: every pair inside a group (so each group settles as one
+  // island) plus the bridges, which only orient two islands towards each other.
+  const simPairs = [];
+  groups.forEach(function (g) {
     for (let a = 0; a < g.length; a++)
-      for (let b = a + 1; b < g.length; b++) {
-        const key = g[a] < g[b] ? g[a] + ':' + g[b] : g[b] + ':' + g[a];
-        if (seen.has(key)) continue;
-        groupLinks.push({ source: g[a], target: g[b], value: sim[g[a]][g[b]], group: true });
-      }
+      for (let b = a + 1; b < g.length; b++) simPairs.push({ source: g[a], target: g[b] });
   });
-
-  // ── Component anchoring targets (uses link indices; run before forceLink) ──
-  // Bridges join two groups without making them one island.
-  const adj = Array.from({ length: N }, function () { return []; });
-  links.concat(groupLinks).forEach(function (l) {
-    if (l.bridge) return;
-    adj[l.source].push(l.target); adj[l.target].push(l.source);
-  });
-  const comp = new Array(N).fill(-1);
-  let c = 0;
-  for (let i = 0; i < N; i++) {
-    if (comp[i] !== -1) continue;
-    const stack = [i];
-    while (stack.length) {
-      const x = stack.pop();
-      if (comp[x] !== -1) continue;
-      comp[x] = c;
-      adj[x].forEach(function (y) { if (comp[y] === -1) stack.push(y); });
-    }
-    c++;
-  }
-  const groups = Array.from({ length: c }, function () { return []; });
-  comp.forEach(function (cc, i) { groups[cc].push(i); });
-  groups.sort(function (a, b) { return b.length - a.length; });
-  const targets = new Array(N);
-  const cy0 = CANVAS_H * 0.45;
-  if (ANCHOR === 'center') {
-    // Single shared gravity well: every node is pulled to the same centre and
-    // charge/collide spread them into one balanced cloud. Linked nodes cohere
-    // via forceLink into islands; unconnected nodes fill the gaps rather than
-    // being exiled to a perimeter ring.
-    for (let i = 0; i < N; i++) targets[i] = { x: CANVAS_W / 2, y: cy0 };
-  } else {
-    // Ring anchoring: the largest component sits at the centre, every other
-    // component is pinned around it on a ring. Suits one big hub + a few
-    // satellites; degrades to a scattered halo when components are many.
-    (groups[0] || []).forEach(function (i) { targets[i] = { x: CANVAS_W / 2, y: cy0 }; });
-    const numSatellites = Math.max(1, groups.length - 1);
-    const r = Math.min(CANVAS_W, CANVAS_H) * 0.25;
-    for (let k = 1; k < groups.length; k++) {
-      const angle = (k - 1) / numSatellites * 2 * Math.PI - Math.PI / 2;
-      const cx = CANVAS_W / 2 + Math.cos(angle) * r;
-      const cy = cy0 + Math.sin(angle) * r;
-      groups[k].forEach(function (i) { targets[i] = { x: cx, y: cy }; });
-    }
-  }
+  links.forEach(function (l) { if (l.bridge) simPairs.push({ source: l.source, target: l.target, bridge: true }); });
 
   // ── Node–edge incidences ──
   // Walk every (node, edge) pair where the node is not one of the edge's two
@@ -308,22 +186,20 @@ export function computeNetwork(data, d3lib, opts = {}) {
     };
   }
 
-  // Keeps islands apart (see COMPONENT_GAP): both nodes of a too-close pair from
-  // different components give way equally.
-  const compSize = new Array(c).fill(0);
-  comp.forEach(function (cc) { compSize[cc]++; });
-  function makeComponentGapForce(nodes) {
-    return function forceComponentGap(alpha) {
-      const k = COMPONENT_GAP_STRENGTH * alpha;
+  // Keeps islands apart (see GROUP_GAP): both nodes of a too-close pair from
+  // different groups give way equally.
+  const groupSize = groups.map(function (g) { return g.length; });
+  function makeGroupGapForce(nodes) {
+    return function forceGroupGap(alpha) {
+      const k = GROUP_GAP_STRENGTH * alpha;
       for (let i = 0; i < N; i++) {
         for (let j = i + 1; j < N; j++) {
           if (comp[i] === comp[j]) continue;
-          if (compSize[comp[i]] < 2 && compSize[comp[j]] < 2) continue;
           const p = nodes[i], q = nodes[j];
           const dx = q.x - p.x, dy = q.y - p.y;
           const d = Math.sqrt(dx * dx + dy * dy);
-          if (d >= COMPONENT_GAP || d < 1e-6) continue;
-          const f = (COMPONENT_GAP - d) / d * k * 0.5;
+          if (d >= GROUP_GAP || d < 1e-6) continue;
+          const f = (GROUP_GAP - d) / d * k * 0.5;
           p.vx -= dx * f; p.vy -= dy * f;
           q.vx += dx * f; q.vy += dy * f;
         }
@@ -331,12 +207,11 @@ export function computeNetwork(data, d3lib, opts = {}) {
     };
   }
 
-  // Rigid spreading of whole components (see COMPONENT_SPREAD), on the fitted canvas.
-  function spreadComponents(nodes) {
-    const members = Array.from({ length: c }, function () { return []; });
-    nodes.forEach(function (n) { members[comp[n.i]].push(n); });
-    for (let pass = 0; pass < COMPONENT_SPREAD_PASSES; pass++) {
-      // The closest pair of dots between every two components that matter.
+  // Rigid spreading of whole groups (see GROUP_SPREAD), on the fitted canvas.
+  function spreadGroups(nodes) {
+    const members = groups.map(function (g) { return g.map(function (i) { return nodes[i]; }); });
+    for (let pass = 0; pass < GROUP_SPREAD_PASSES; pass++) {
+      // The closest pair of dots between every two groups.
       const closest = new Map();
       for (let i = 0; i < N; i++) {
         for (let j = i + 1; j < N; j++) {
@@ -352,11 +227,10 @@ export function computeNetwork(data, d3lib, opts = {}) {
       const shift = Array.from({ length: c }, function () { return [0, 0]; });
       let moved = 0;
       closest.forEach(function (p) {
-        const target = compSize[p.a] < 2 && compSize[p.b] < 2 ? SINGLE_SPREAD : COMPONENT_SPREAD;
-        if (p.d >= target) return;
+        if (p.d >= GROUP_SPREAD) return;
         if (p.d < 1e-6) { p.dx = 1; p.dy = 0; p.d = 1; }   // coincident: split along x
-        const push = (target - p.d) * 0.25 / p.d;
-        const wa = compSize[p.b] / (compSize[p.a] + compSize[p.b]);
+        const push = (GROUP_SPREAD - p.d) * 0.25 / p.d;
+        const wa = groupSize[p.b] / (groupSize[p.a] + groupSize[p.b]);
         const wb = 1 - wa;
         shift[p.a][0] -= p.dx * push * wa; shift[p.a][1] -= p.dy * push * wa;
         shift[p.b][0] += p.dx * push * wb; shift[p.b][1] += p.dy * push * wb;
@@ -364,7 +238,6 @@ export function computeNetwork(data, d3lib, opts = {}) {
       });
       if (!moved) break;
       members.forEach(function (ms, k) {
-        if (!ms.length) return;
         let sx = shift[k][0], sy = shift[k][1];
         // Keep the whole piece inside the margin box: clamp the shift, not the dots.
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -404,16 +277,14 @@ export function computeNetwork(data, d3lib, opts = {}) {
   }
 
   // ── One bake: scatter, settle, fit, clear ──
-  // Everything above this point is a function of the input alone — the link
-  // rule, the components, the anchors — so it is computed once and shared. What
+  // Everything above this point is a function of the input alone — the groups and
+  // the links — so it is computed once and shared. What
   // follows depends on the random scatter and is therefore a sample, which is
   // what makes drawing several and keeping the cleanest (see LAYOUT_ATTEMPTS)
   // meaningful rather than superstitious.
   function bake() {
-    /* The starting scatter, against the canonical canvas. It was drawn from a
-       seeded LCG while the seed was an input worth reproducing; with nothing left
-       to replay it, the platform's RNG is the same scatter with less apparatus. */
-    const nodes = pubs.map(function (p, i) {
+    // The starting scatter, against the canonical canvas.
+    const nodes = Array.from({ length: N }, function (_, i) {
       const n = { i: i };
       n.x = CANVAS_W / 2 + (random() - 0.5) * Math.min(CANVAS_W, CANVAS_H) * 0.6;
       n.y = CANVAS_H / 2 + (random() - 0.5) * Math.min(CANVAS_W, CANVAS_H) * 0.6;
@@ -424,8 +295,8 @@ export function computeNetwork(data, d3lib, opts = {}) {
     // forceLink mutates link.source/target into node refs — give it a copy so the
     // emitted `links` keep their integer indices. A fresh copy per bake, since the
     // previous one now holds the previous bake's node objects.
-    const simLinks = links.concat(groupLinks).map(function (l) {
-      return { source: l.source, target: l.target, value: l.value, bridge: !!l.bridge };
+    const simLinks = simPairs.map(function (l) {
+      return { source: l.source, target: l.target, value: sim[l.source][l.target], bridge: !!l.bridge };
     });
 
     // A bridge only orients two islands towards each other: long and weak, so it
@@ -439,18 +310,17 @@ export function computeNetwork(data, d3lib, opts = {}) {
         })
         .strength(function (d) { return d.bridge ? BRIDGE_STRENGTH : 0.5 + d.value * 0.5; }))
       .force('charge', d3.forceManyBody().strength(CHARGE_STRENGTH).distanceMax(CHARGE_DISTANCE_MAX))
-      .force('x', d3.forceX(function (d) { return targets[d.i].x; }).strength(GRAVITY))
-      .force('y', d3.forceY(function (d) { return targets[d.i].y; }).strength(GRAVITY))
+      .force('x', d3.forceX(cx0).strength(GRAVITY))
+      .force('y', d3.forceY(cy0).strength(GRAVITY))
       .force('collide', d3.forceCollide().radius(NODE_RADIUS + NODE_SPACING))
       .force('edgeClear', makeEdgeClearForce(nodes))
-      .force('componentGap', makeComponentGapForce(nodes))
+      .force('groupGap', makeGroupGapForce(nodes))
       .stop();
     for (let i = 0; i < LAYOUT_TICKS; i++) simulation.tick();
 
     // Normalize the settled cloud to fit the canvas with a uniform margin, so
     // every starting scatter yields a balanced, non-overflowing layout. Uniform
-    // scale preserves the shape; the translation centers it. The page then
-    // fit-scales this canvas into the live stage as before.
+    // scale preserves the shape; the translation centers it.
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     nodes.forEach(function (n) {
       if (n.x < minX) minX = n.x;
@@ -464,7 +334,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
     const tx = (CANVAS_W - spanX * fit) / 2 - minX * fit;
     const ty = (CANVAS_H - spanY * fit) / 2 - minY * fit;
     nodes.forEach(function (n) { n.x = n.x * fit + tx; n.y = n.y * fit + ty; });
-    spreadComponents(nodes);
+    spreadGroups(nodes);
 
     // ── Node–edge clearance, guaranteed ──
     // The force above shapes the arrangement around the clearance while the
@@ -537,28 +407,16 @@ export function computeNetwork(data, d3lib, opts = {}) {
   });
 
   return {
-    // Reported by build-network.py: stderr here is captured and shown only on
-    // failure, so what the build should say travels in the result.
     clearance: best.clearance,
-    /* How many bakes were drawn, and what the kept one still carries.
-       `crossings` is reported, never repaired — see LAYOUT_ATTEMPTS. */
+    /* `crossings` is reported, never repaired — see LAYOUT_ATTEMPTS. */
     crossings: best.crossings,
     attempts: Math.min(attempts + 1, LAYOUT_ATTEMPTS),
     canvas: { w: CANVAS_W, h: CANVAS_H },
-    params: { node_radius: NODE_RADIUS, rule: 'balanced', groups: balanced.length },
+    params: P,
     /* The groups, strongest first, each with its mean similarity. */
-    groups: balanced.map(function (g) { return { members: g, cohesion: cohesion(sim, g) }; }),
+    groups: groups.map(function (g) { return { members: g, cohesion: cohesion(sim, g) }; }),
     positions: positions,
-    /* `value` — the cosine that set each edge's rest length and strength — stays
-       internal. The simulation above is the only thing that reads it; every consumer
-       downstream draws all edges alike, at one weight, so writing it into the committed
-       artifact only invited someone to believe otherwise. `bridge` survives because
-       the links between groups genuinely are drawn fainter. */
-    links: links.map(function (l) {
-      const out = { source: l.source, target: l.target };
-      if (l.bridge) out.bridge = true;
-      return out;
-    }),
+    links: links,
   };
 }
 
@@ -566,7 +424,7 @@ export function computeNetwork(data, d3lib, opts = {}) {
 // ── Groups and the links derived from them ──
 
 /** Mean pairwise similarity within a group (1 for a single chapter). */
-export function cohesion(sim, g) {
+function cohesion(sim, g) {
   if (g.length < 2) return 1;
   let t = 0;
   for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) t += sim[g[a]][g[b]];
@@ -578,7 +436,7 @@ export function cohesion(sim, g) {
  *  search from `restarts` seeded random starts, keeping the best; a swap's gain is
  *  read off G[v][x], the summed similarity of v to the members of group x. Groups are
  *  returned strongest first (mean similarity), members in index order. */
-export function balancedGroups(sim, nGroups, seed = 1, restarts = 30) {
+function balancedGroups(sim, nGroups, seed = 1, restarts = 30) {
   const n = sim.length;
   const g = Math.max(1, Math.min(n, Math.round(nGroups)));
   const rnd = mulberry32(seed);
@@ -623,7 +481,7 @@ export function balancedGroups(sim, nGroups, seed = 1, restarts = 30) {
 /** Links that follow the groups: inside each group its maximum spanning tree on
  *  similarity; between groups, one bridge per group to the group it is most similar
  *  to on average, drawn between the most similar pair across the two (deduplicated). */
-export function linksFromGroups(sim, groups) {
+function linksFromGroups(sim, groups) {
   const links = [];
   groups.forEach(function (g) {
     const tree = [g[0]], rest = g.slice(1);
